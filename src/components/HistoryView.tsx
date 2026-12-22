@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Download, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { Category, Expense, PaymentMode } from '../types';
 import { CATEGORIES, PAYMENT_MODES } from '../constants';
 import {
@@ -37,6 +37,7 @@ export function HistoryView({
   const [dateRange, setDateRange] = useState<DateRangeFilter>('all');
   const [customDate, setCustomDate] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [showFilters, setShowFilters] = useState(false);
 
   const todayKey = formatCurrentLocalDateTime().slice(0, 10);
   const currentMonthPrefix = todayKey.slice(0, 7);
@@ -127,9 +128,9 @@ export function HistoryView({
   return (
     <div className="space-y-5">
       {/* Search & Filters */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 space-y-3.5">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="relative flex-1 min-w-0">
             <Search
               className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -138,9 +139,9 @@ export function HistoryView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search notes, category, payment mode, or amount..."
+              placeholder="Search expenses..."
               aria-label="Search expenses"
-              className="w-full min-h-[44px] pl-10 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30 transition-colors"
+              className="w-full min-h-[44px] pl-10 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30 transition-colors"
             />
             {searchQuery && (
               <button
@@ -156,16 +157,31 @@ export function HistoryView({
 
           <button
             type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            aria-expanded={showFilters}
+            className={`sm:hidden min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              showFilters || hasActiveFilters
+                ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Filters</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onExportCsv}
             disabled={expenses.length === 0}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            aria-label="Export CSV"
+            className="min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>Export CSV</span>
+            <span className="hidden sm:inline">Export CSV</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`${showFilters ? 'grid' : 'hidden'} sm:grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3`}>
           <div>
             <label htmlFor="filter-date" className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
               Date Range
@@ -174,7 +190,7 @@ export function HistoryView({
               id="filter-date"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as DateRangeFilter)}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+              className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
             >
               <option value="all">All Time</option>
               <option value="today">Today</option>
@@ -192,7 +208,7 @@ export function HistoryView({
               id="filter-category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as Category | 'All')}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+              className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
             >
               <option value="All">All Categories</option>
               {CATEGORIES.map((cat) => (
@@ -211,7 +227,7 @@ export function HistoryView({
               id="filter-payment"
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value as PaymentMode | 'All')}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+              className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
             >
               <option value="All">All Modes</option>
               {PAYMENT_MODES.map((mode) => (
@@ -230,7 +246,7 @@ export function HistoryView({
               id="filter-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+              className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
             >
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>
@@ -250,7 +266,7 @@ export function HistoryView({
               type="date"
               value={customDate}
               onChange={(e) => setCustomDate(e.target.value)}
-              className="min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+              className="w-full sm:w-auto min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
             />
           </div>
         )}
@@ -282,11 +298,11 @@ export function HistoryView({
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
             Start tracking your daily spends to search, filter, edit, or export your full history anytime.
           </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Expense</span>
@@ -338,7 +354,7 @@ export function HistoryView({
                   {group.items.map((exp) => (
                     <li
                       key={exp.id}
-                      className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5 sm:gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <CategoryIcon category={exp.category} size="md" />
@@ -356,26 +372,26 @@ export function HistoryView({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                        <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <div className="flex flex-col items-end sm:flex-row sm:items-center gap-1 sm:gap-3 shrink-0">
+                        <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                           {formatINR(exp.amount)}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5 sm:gap-1">
                           <button
                             type="button"
                             onClick={() => onEdit(exp)}
                             aria-label={`Edit ${exp.note || exp.category}`}
-                            className="min-h-[38px] min-w-[38px] rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+                            className="min-h-[34px] min-w-[34px] sm:min-h-[38px] sm:min-w-[38px] rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
-                            <Pencil className="w-4 h-4" />
+                            <Pencil className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onDelete(exp)}
                             aria-label={`Delete ${exp.note || exp.category}`}
-                            className="min-h-[38px] min-w-[38px] rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
+                            className="min-h-[34px] min-w-[34px] sm:min-h-[38px] sm:min-w-[38px] rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </button>
                         </div>
                       </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -67,85 +68,89 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
     <>
       {buttonNode}
 
-      {showGuide && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Install KharchNiti on your phone"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowGuide(false);
-          }}
-        >
-          <div className="w-full sm:max-w-sm bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-xl animate-slide-up pb-safe">
-            <div className="flex items-start justify-between gap-3 mb-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/pwa-192x192.png"
-                  alt="KharchNiti icon"
-                  className="w-11 h-11 rounded-xl shrink-0"
-                />
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Install KharchNiti
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Launch directly from your home screen
-                  </p>
+      {showGuide &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Install KharchNiti on your phone"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowGuide(false);
+            }}
+          >
+            <div className="w-full sm:max-w-sm bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto shadow-xl animate-slide-up pb-safe">
+              <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/pwa-192x192.png"
+                    alt="KharchNiti icon"
+                    className="w-11 h-11 rounded-xl shrink-0"
+                  />
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      Install KharchNiti
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Launch directly from your home screen
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(false)}
+                  aria-label="Close install guide"
+                  className="min-h-[38px] min-w-[38px] rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
+
+              {isIOS ? (
+                <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                  <li className="flex gap-2.5">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">1.</span>
+                    <span>Open this page in <strong>Safari</strong> on your iPhone or iPad.</span>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">2.</span>
+                    <span>Tap the <strong>Share</strong> icon in the toolbar.</span>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">3.</span>
+                    <span>Scroll down and select <strong>Add to Home Screen</strong>.</span>
+                  </li>
+                </ol>
+              ) : (
+                <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                  <li className="flex gap-2.5">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">1.</span>
+                    <span>Open this link in <strong>Chrome</strong> on your Android phone.</span>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">2.</span>
+                    <span>Tap the top-right <strong>menu (⋮)</strong> button.</span>
+                  </li>
+                  <li className="flex gap-2.5">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">3.</span>
+                    <span>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span>
+                  </li>
+                </ol>
+              )}
+
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                aria-label="Close install guide"
-                className="min-h-[38px] min-w-[38px] rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center cursor-pointer"
+                className="mt-5 w-full min-h-[44px] rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                Got it
               </button>
             </div>
-
-            {isIOS ? (
-              <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
-                <li className="flex gap-2.5">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">1.</span>
-                  <span>Open this page in <strong>Safari</strong> on your iPhone or iPad.</span>
-                </li>
-                <li className="flex gap-2.5">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">2.</span>
-                  <span>Tap the <strong>Share</strong> icon in the toolbar.</span>
-                </li>
-                <li className="flex gap-2.5">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">3.</span>
-                  <span>Scroll down and select <strong>Add to Home Screen</strong>.</span>
-                </li>
-              </ol>
-            ) : (
-              <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
-                <li className="flex gap-2.5">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">1.</span>
-                  <span>Open this link in <strong>Chrome</strong> on your Android phone.</span>
-                </li>
-                <li className="flex gap-2.5">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">2.</span>
-                  <span>Tap the top-right <strong>menu (⋮)</strong> button.</span>
-                </li>
-                <li className="flex gap-2.5">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">3.</span>
-                  <span>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span>
-                </li>
-              </ol>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowGuide(false)}
-              className="mt-5 w-full min-h-[44px] rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium cursor-pointer"
-            >
-              Got it
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

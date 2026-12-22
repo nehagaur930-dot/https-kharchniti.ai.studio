@@ -94,7 +94,7 @@ export function BudgetInsightsView({
   return (
     <div className="space-y-6">
       {/* Monthly Budget Limit Card */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="flex-1 space-y-4">
             <div>
@@ -124,7 +124,7 @@ export function BudgetInsightsView({
                     if (budgetError) setBudgetError(null);
                   }}
                   aria-label="Monthly budget limit in rupees"
-                  className="w-full min-h-[44px] pl-8 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+                  className="w-full min-h-[46px] pl-8 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
                 />
               </div>
               <button
@@ -231,7 +231,7 @@ export function BudgetInsightsView({
       </section>
 
       {/* Spending Insights Section */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -325,7 +325,7 @@ export function BudgetInsightsView({
 
       {/* Category Share Breakdown Table */}
       {categoryBreakdown.length > 0 && (
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">
             Category Share
           </h2>
@@ -337,12 +337,15 @@ export function BudgetInsightsView({
                   <div className="flex items-baseline justify-between gap-2 mb-1.5">
                     <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
                       {slice.category}
-                    </span>
-                    <div className="flex items-baseline gap-3 text-xs tabular-nums shrink-0">
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {slice.count} {slice.count === 1 ? 'entry' : 'entries'} · {Math.round(slice.percentage)}%
+                      <span className="hidden sm:inline text-xs font-normal text-slate-400 dark:text-slate-500 ml-2 tabular-nums">
+                        {slice.count} {slice.count === 1 ? 'entry' : 'entries'}
                       </span>
-                      <span className="font-semibold text-slate-900 dark:text-slate-100 w-20 text-right">
+                    </span>
+                    <div className="flex items-baseline gap-2.5 text-xs tabular-nums shrink-0">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {Math.round(slice.percentage)}%
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 min-w-[64px] text-right">
                         {formatINR(slice.total)}
                       </span>
                     </div>
@@ -364,7 +367,7 @@ export function BudgetInsightsView({
       )}
 
       {/* Data & Preferences */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Data Management
@@ -374,12 +377,12 @@ export function BudgetInsightsView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
           <PWAInstallButton variant="card" />
           <button
             type="button"
             onClick={onToggleSampleData}
-            className={`min-h-[42px] px-4 py-2 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
               sampleActive
                 ? 'border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/70'
                 : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -393,7 +396,7 @@ export function BudgetInsightsView({
             type="button"
             onClick={onExportCsv}
             disabled={expenses.length === 0}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Export CSV</span>
@@ -404,33 +407,35 @@ export function BudgetInsightsView({
               type="button"
               onClick={() => setConfirmClear(true)}
               disabled={expenses.length === 0}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               <span>Clear All Data</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 sm:p-0 rounded-xl bg-rose-50/70 sm:bg-transparent dark:bg-rose-950/30 sm:dark:bg-transparent border border-rose-200/80 sm:border-0 dark:border-rose-900/50">
+              <span className="text-xs font-medium text-rose-700 dark:text-rose-300">
                 Delete all {expenses.length} entries?
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  onClearAllData();
-                  setConfirmClear(false);
-                }}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer"
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClear(false)}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
-              >
-                Cancel
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearAllData();
+                    setConfirmClear(false);
+                  }}
+                  className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer"
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
         </div>

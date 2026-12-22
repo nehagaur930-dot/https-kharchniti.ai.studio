@@ -378,6 +378,12 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const swKillScript = `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>{e.waitUntil((async()=>{try{const keys=await caches.keys();await Promise.all(keys.map((k)=>caches.delete(k)));}catch{}try{await self.registration.unregister();}catch{}const clients=await self.clients.matchAll({type:'window'});for(const c of clients){c.navigate(c.url);}})());});`;
+    app.get(['/dev-sw.js', '/sw.js'], (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.type('application/javascript').send(swKillScript);
+    });
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -388,7 +394,16 @@ async function startServer() {
     const distPath = path.resolve(__dirname, 'dist');
     const indexHtmlPath = path.join(distPath, 'index.html');
     if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath, { index: false }));
+      app.use(
+        express.static(distPath, {
+          index: false,
+          setHeaders: (res, filePath) => {
+            if (filePath.endsWith('sw.js') || filePath.endsWith('index.html') || filePath.endsWith('manifest.webmanifest')) {
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            }
+          },
+        }),
+      );
       app.get('*', (req: Request, res: Response) => {
         if (!fs.existsSync(indexHtmlPath)) {
           res.status(404).send('App build not found.');
@@ -400,6 +415,7 @@ async function startServer() {
           '</head>',
           `    <link rel="canonical" href="${origin}/" />\n    <meta property="og:url" content="${origin}/" />\n  </head>`,
         );
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.type('html').send(injected);
       });
     }

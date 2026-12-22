@@ -87,13 +87,13 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2 mb-3">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Smart Add
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Type naturally in English or Hinglish to log an expense in seconds.
+            Type in English or Hinglish to log quickly.
           </p>
         </div>
       </div>
@@ -116,14 +116,14 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
             setInput(e.target.value);
             if (error) setError(null);
           }}
-          placeholder='e.g. "Paid 150 for chai and samosa via UPI" or "Auto kiraya 40 cash"'
+          placeholder='e.g. "Chai 150 UPI" or "Auto kiraya 40 cash"'
           maxLength={280}
-          className="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-600 dark:focus:border-emerald-500 transition-colors"
+          className="flex-1 min-w-0 min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-600 dark:focus:border-emerald-500 transition-colors"
         />
         <button
           type="submit"
           disabled={isLoading || !input.trim()}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           {isLoading ? (
             <>
@@ -140,8 +140,8 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
       </form>
 
       {!compact && !draft && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 text-xs text-slate-500 dark:text-slate-400">
-          <span>Try:</span>
+        <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap text-xs text-slate-500 dark:text-slate-400">
+          <span className="shrink-0">Try:</span>
           {SMART_ADD_EXAMPLES.slice(0, 3).map((example) => (
             <button
               key={example}
@@ -150,7 +150,7 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
                 setInput(example);
                 void handleParse(example);
               }}
-              className="text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-2 transition-colors cursor-pointer"
+              className="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300 transition-colors whitespace-nowrap cursor-pointer"
             >
               {example}
             </button>
@@ -185,11 +185,11 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 onClick={handleEditBeforeSave}
-                className="min-h-[40px] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>Edit</span>
@@ -197,16 +197,16 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
               <button
                 type="button"
                 onClick={handleConfirmSave}
-                className="min-h-[40px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>Save Expense</span>
+                <span>Save</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDraft(null)}
                 aria-label="Discard parsed expense"
-                className="min-h-[40px] min-w-[40px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="min-h-[42px] min-w-[42px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

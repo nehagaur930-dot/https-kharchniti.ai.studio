@@ -126,6 +126,15 @@ export default function App() {
     };
   }, []);
 
+  const handleSelectView = useCallback((nextView: AppView) => {
+    setView(nextView);
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
@@ -277,7 +286,7 @@ export default function App() {
   }, [expenses, monthlyBudget, showToast]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
+    <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:flex-col md:w-64 lg:w-64 md:fixed md:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
         <div className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800">
@@ -299,7 +308,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setView(item.id)}
+                onClick={() => handleSelectView(item.id)}
                 className={`w-full min-h-[42px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
@@ -347,20 +356,21 @@ export default function App() {
       <div className="flex-1 flex flex-col md:pl-64 min-w-0">
         <OfflineBanner />
         {/* Top Header */}
-        <header className="sticky top-0 z-20 h-14 md:h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-20 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+          <div className="h-14 md:h-16 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
             <img
               src="/icon.svg"
               alt="KharchNiti logo"
               className="w-7 h-7 rounded-lg md:hidden shrink-0"
             />
-            <h1 className="text-base md:text-lg font-semibold text-slate-900 dark:text-slate-100 truncate">
+            <h1 className="text-base md:text-lg font-bold md:font-semibold tracking-tight text-slate-900 dark:text-slate-100 truncate">
               <span className="md:hidden">KharchNiti</span>
               <span className="hidden md:inline">{PAGE_TITLES[view]}</span>
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <div className="md:hidden">
               <PWAInstallButton variant="header" />
             </div>
@@ -368,9 +378,9 @@ export default function App() {
               type="button"
               onClick={handleToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="md:hidden min-h-[40px] min-w-[40px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+              className="md:hidden min-h-[38px] min-w-[38px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
             >
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
             </button>
 
             <button
@@ -382,10 +392,11 @@ export default function App() {
               <span>Add Expense</span>
             </button>
           </div>
+          </div>
         </header>
 
         {/* Active View Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 md:pb-10 max-w-6xl w-full mx-auto">
+        <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-6xl w-full mx-auto">
           {view === 'dashboard' && (
             <DashboardView
               expenses={expenses}
@@ -397,8 +408,8 @@ export default function App() {
               onEditDraft={handleEditDraft}
               onOpenAddModal={handleOpenAddModal}
               onEditExpense={handleOpenEditModal}
-              onNavigateHistory={() => setView('history')}
-              onNavigateBudget={() => setView('budget')}
+              onNavigateHistory={() => handleSelectView('history')}
+              onNavigateBudget={() => handleSelectView('budget')}
               onToggleSampleData={handleToggleSampleData}
               sampleActive={sampleActive}
             />
@@ -412,7 +423,7 @@ export default function App() {
               onEditDraft={handleEditDraft}
               onSaveExpense={(data, id) => {
                 handleSaveExpense(data, id);
-                setView('dashboard');
+                handleSelectView('dashboard');
               }}
             />
           )}
@@ -446,15 +457,17 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Floating "+" Action Button */}
-      <button
-        type="button"
-        onClick={handleOpenAddModal}
-        aria-label="Add expense"
-        className="md:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-lg shadow-emerald-900/25 inline-flex items-center justify-center transition-all cursor-pointer"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
+      {/* Mobile Floating "+" Action Button (hidden on Add tab) */}
+      {view !== 'add' && (
+        <button
+          type="button"
+          onClick={handleOpenAddModal}
+          aria-label="Add expense"
+          className="md:hidden fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] right-4 z-40 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-lg shadow-emerald-900/30 inline-flex items-center justify-center transition-all cursor-pointer"
+        >
+          <Plus className="w-6 h-6" />
+        </button>
+      )}
 
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
@@ -469,13 +482,19 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setView(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
+                onClick={() => handleSelectView(item.id)}
+                className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
                   active
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
+                {active && (
+                  <span
+                    className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                    aria-hidden="true"
+                  />
+                )}
                 <Icon className="w-5 h-5" aria-hidden="true" />
                 <span className="text-[11px] font-medium leading-none">{item.shortLabel}</span>
               </button>

@@ -12,6 +12,7 @@ interface ExpenseFormProps {
   onCancel?: () => void;
   submitLabel?: string;
   title?: string;
+  autoFocusAmount?: boolean;
 }
 
 const PAYMENT_ICONS: Record<PaymentMode, typeof Smartphone> = {
@@ -28,6 +29,7 @@ export function ExpenseForm({
   onCancel,
   submitLabel,
   title,
+  autoFocusAmount = false,
 }: ExpenseFormProps) {
   const [amountStr, setAmountStr] = useState('');
   const [category, setCategory] = useState<Category>('Food');
@@ -163,7 +165,7 @@ export function ExpenseForm({
               if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
             }}
             placeholder="0"
-            autoFocus={!initialExpense}
+            autoFocus={autoFocusAmount}
             className={`w-full min-h-[56px] pl-10 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-700 focus:outline-none focus:ring-2 transition-colors ${
               errors.amount
                 ? 'border-rose-500 focus:ring-rose-500/30'
@@ -207,7 +209,7 @@ export function ExpenseForm({
 
       {/* Date & Time + Payment Mode */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="expense-datetime"
             className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
@@ -222,7 +224,7 @@ export function ExpenseForm({
               setDateTime(e.target.value);
               if (errors.dateTime) setErrors((prev) => ({ ...prev, dateTime: undefined }));
             }}
-            className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 transition-colors ${
+            className={`block w-full min-w-0 max-w-full min-h-[46px] px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border text-base sm:text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 transition-colors ${
               errors.dateTime
                 ? 'border-rose-500 focus:ring-rose-500/30'
                 : 'border-slate-200 dark:border-slate-800 focus:border-emerald-600 focus:ring-emerald-500/30'
@@ -248,7 +250,7 @@ export function ExpenseForm({
                   key={mode}
                   type="button"
                   onClick={() => setPaymentMode(mode)}
-                  className={`min-h-[38px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[40px] min-w-0 px-1 sm:px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -286,7 +288,7 @@ export function ExpenseForm({
             if (errors.note) setErrors((prev) => ({ ...prev, note: undefined }));
           }}
           placeholder="e.g. Chai & samosa with friends"
-          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30 transition-colors"
+          className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30 transition-colors"
         />
         {errors.note && (
           <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">
@@ -353,7 +355,7 @@ export function ExpenseModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto shadow-xl animate-slide-up pb-safe">
+      <div className="w-full sm:max-w-xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overflow-x-hidden shadow-xl animate-slide-up pb-safe">
         <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
         <ExpenseForm
           initialExpense={initialExpense}

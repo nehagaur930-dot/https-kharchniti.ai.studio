@@ -93,72 +93,143 @@ export function DashboardView({
   const clampedProgress = Math.min(100, Math.max(0, metrics.usedPercent));
 
   return (
-    <div className="space-y-6">
-      {/* AI Smart Add bar */}
-      <AiSmartAddBar onQuickSave={onQuickSaveDraft} onEditDraft={onEditDraft} />
-
-      {/* Top Summary Cards */}
-      <section aria-label="Spending summary" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Today&apos;s Spending
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-2 tracking-tight">
-            {formatINR(metrics.todayTotal)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
-            {metrics.todayCount === 0
-              ? 'No entries logged today'
-              : `${metrics.todayCount} ${metrics.todayCount === 1 ? 'entry' : 'entries'} today`}
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            This Month&apos;s Spending
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-2 tracking-tight">
-            {formatINR(metrics.monthTotal)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
-            {currentMonthLabel} · Avg {formatINR(metrics.dailyAverage)}/day
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Remaining Budget
-            </p>
+    <div className="space-y-4 sm:space-y-6">
+      {/* Top Summary: Mobile-first compact Hero Budget Card + 2-up stats */}
+      <section aria-label="Spending summary" className="space-y-3 sm:space-y-4">
+        {/* Mobile Hero Card (< sm) */}
+        <div className="sm:hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {currentMonthLabel} Spending
+              </p>
+              <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 tracking-tight">
+                {formatINR(metrics.monthTotal)}
+              </p>
+            </div>
             <button
               type="button"
               onClick={onNavigateBudget}
-              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap cursor-pointer"
+              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 whitespace-nowrap cursor-pointer"
             >
-              Adjust
+              Budget
             </button>
           </div>
-          <p
-            className={`text-2xl sm:text-3xl font-bold tabular-nums mt-2 tracking-tight ${
-              metrics.remainingBudget < 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-slate-900 dark:text-slate-100'
-            }`}
-          >
-            {metrics.remainingBudget < 0
-              ? `-${formatINR(Math.abs(metrics.remainingBudget))}`
-              : formatINR(metrics.remainingBudget)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
-            {metrics.remainingBudget < 0
-              ? `Over ${formatINR(monthlyBudget)} monthly limit`
-              : `${formatINR(metrics.safeDailyLimit)}/day safe for ${metrics.daysRemaining}d left`}
-          </p>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs tabular-nums">
+              <span className={`font-medium ${budgetHealth.textClass}`}>
+                {budgetHealth.label} · {Math.round(metrics.usedPercent)}%
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {metrics.remainingBudget < 0
+                  ? `${formatINR(Math.abs(metrics.remainingBudget))} over`
+                  : `${formatINR(metrics.remainingBudget)} left`}
+              </span>
+            </div>
+            <div
+              className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
+              role="progressbar"
+              aria-valuenow={Math.round(metrics.usedPercent)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Monthly budget used"
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${budgetHealth.barClass}`}
+                style={{ width: `${clampedProgress}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Today</p>
+              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                {formatINR(metrics.todayTotal)}
+              </p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                {metrics.todayCount} {metrics.todayCount === 1 ? 'entry' : 'entries'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Daily Average</p>
+              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                {formatINR(metrics.dailyAverage)}
+              </p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                {formatINR(metrics.safeDailyLimit)}/day safe
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop 3-Column Summary Cards (>= sm) */}
+        <div className="hidden sm:grid sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Today&apos;s Spending
+            </p>
+            <p className="text-2xl lg:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-2 tracking-tight">
+              {formatINR(metrics.todayTotal)}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+              {metrics.todayCount === 0
+                ? 'No entries logged today'
+                : `${metrics.todayCount} ${metrics.todayCount === 1 ? 'entry' : 'entries'} today`}
+            </p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              This Month&apos;s Spending
+            </p>
+            <p className="text-2xl lg:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-2 tracking-tight">
+              {formatINR(metrics.monthTotal)}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+              {currentMonthLabel} · Avg {formatINR(metrics.dailyAverage)}/day
+            </p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Remaining Budget
+              </p>
+              <button
+                type="button"
+                onClick={onNavigateBudget}
+                className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap cursor-pointer"
+              >
+                Adjust
+              </button>
+            </div>
+            <p
+              className={`text-2xl lg:text-3xl font-bold tabular-nums mt-2 tracking-tight ${
+                metrics.remainingBudget < 0
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-slate-900 dark:text-slate-100'
+              }`}
+            >
+              {metrics.remainingBudget < 0
+                ? `-${formatINR(Math.abs(metrics.remainingBudget))}`
+                : formatINR(metrics.remainingBudget)}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+              {metrics.remainingBudget < 0
+                ? `Over ${formatINR(monthlyBudget)} monthly limit`
+                : `${formatINR(metrics.safeDailyLimit)}/day safe for ${metrics.daysRemaining}d left`}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Budget Progress Bar */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+      {/* Smart Add bar */}
+      <AiSmartAddBar onQuickSave={onQuickSaveDraft} onEditDraft={onEditDraft} />
+
+      {/* Budget Progress Bar (Desktop; integrated on mobile hero card) */}
+      <section className="hidden sm:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
           <div className="flex items-baseline gap-2.5">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -195,18 +266,18 @@ export function DashboardView({
 
       {/* Empty State or Charts */}
       {expenses.length === 0 ? (
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-12 text-center">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
             No expenses recorded yet
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto">
             Add your first daily expense using Smart Add above, tap the button below, or load realistic sample data to explore charts and insights.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add First Expense</span>
@@ -214,7 +285,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onToggleSampleData}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Database className="w-4 h-4" />
               <span>Load Sample Data</span>
@@ -226,8 +297,8 @@ export function DashboardView({
           {/* Charts Grid */}
           <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">
             {/* Donut Chart: Category Breakdown */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col">
-              <div className="flex items-baseline justify-between gap-2 mb-4">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
+              <div className="flex items-baseline justify-between gap-2 mb-3">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Category Breakdown
@@ -238,8 +309,8 @@ export function DashboardView({
                 </div>
               </div>
 
-              <div className="relative h-52 w-full min-w-0">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={180}>
+              <div className="relative h-48 sm:h-52 w-full min-w-0">
+                <ResponsiveContainer width="100%" height={192} minWidth={0}>
                   <PieChart>
                     <Pie
                       data={categorySlices}
@@ -247,8 +318,8 @@ export function DashboardView({
                       nameKey="category"
                       cx="50%"
                       cy="50%"
-                      innerRadius={62}
-                      outerRadius={88}
+                      innerRadius={56}
+                      outerRadius={80}
                       paddingAngle={2}
                       stroke="none"
                     >
@@ -271,9 +342,9 @@ export function DashboardView({
                     />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Total</span>
-                  <span className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-2 text-center">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Total</span>
+                  <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums leading-tight">
                     {formatINR(categoryTotal)}
                   </span>
                 </div>
@@ -306,7 +377,7 @@ export function DashboardView({
             </div>
 
             {/* Daily Spending Trend Chart */}
-            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col">
+            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -317,7 +388,7 @@ export function DashboardView({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                     <button
                       type="button"
@@ -370,20 +441,21 @@ export function DashboardView({
                 </div>
               </div>
 
-              <div className="h-64 sm:h-72 w-full min-w-0 mt-auto">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
+              <div className="h-56 sm:h-64 w-full min-w-0 mt-auto">
+                <ResponsiveContainer width="100%" height={224} minWidth={0}>
                   {chartType === 'bar' ? (
-                    <BarChart data={dailyTrend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                    <BarChart data={dailyTrend} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-100 dark:text-slate-800" vertical={false} />
                       <XAxis
                         dataKey="label"
-                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tick={{ fontSize: 10, fill: '#94a3b8' }}
                         tickLine={false}
                         axisLine={false}
-                        interval={trendRange === 30 ? 4 : 0}
+                        interval={trendRange === 30 ? 5 : 0}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        width={46}
+                        tick={{ fontSize: 10, fill: '#94a3b8' }}
                         tickLine={false}
                         axisLine={false}
                         tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)}
@@ -405,17 +477,18 @@ export function DashboardView({
                       <Bar dataKey="total" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={36} />
                     </BarChart>
                   ) : (
-                    <LineChart data={dailyTrend} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                    <LineChart data={dailyTrend} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-100 dark:text-slate-800" vertical={false} />
                       <XAxis
                         dataKey="label"
-                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tick={{ fontSize: 10, fill: '#94a3b8' }}
                         tickLine={false}
                         axisLine={false}
-                        interval={trendRange === 30 ? 4 : 0}
+                        interval={trendRange === 30 ? 5 : 0}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        width={46}
+                        tick={{ fontSize: 10, fill: '#94a3b8' }}
                         tickLine={false}
                         axisLine={false}
                         tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)}
@@ -451,7 +524,7 @@ export function DashboardView({
           {/* AI Insights Preview & Recent Expenses */}
           <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">
             {/* Recent Expenses */}
-            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Recent Expenses
@@ -472,11 +545,11 @@ export function DashboardView({
                     key={exp.id}
                     type="button"
                     onClick={() => onEditExpense(exp)}
-                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 -mx-2 px-2 rounded-xl transition-colors cursor-pointer"
+                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <CategoryIcon category={exp.category} size="sm" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
                           {exp.note || exp.category}
                         </p>
@@ -495,7 +568,7 @@ export function DashboardView({
             </div>
 
             {/* AI Insights Preview */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Spending Insights
