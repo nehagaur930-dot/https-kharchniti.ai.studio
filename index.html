@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>KharchNiti – Daily Expense &amp; Budget Tracker</title>
+    <meta
+      name="description"
+      content="Track daily expenses in English or Hinglish, monitor monthly budgets, view spending charts, and export CSV reports with KharchNiti."
+    />
+    <meta name="application-name" content="KharchNiti" />
+    <meta name="robots" content="index, follow" />
+    <meta name="keywords" content="KharchNiti, KharchaNiti, daily expense tracker, budget tracker India, UPI expense log, monthly budget planner, hisab kitab app" />
+
+    <!-- PWA & Mobile App Meta -->
+    <meta name="theme-color" content="#059669" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="KharchNiti" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+
+    <!-- OpenGraph Social Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:site_name" content="KharchNiti" />
+    <meta property="og:title" content="KharchNiti – Daily Expense &amp; Budget Tracker" />
+    <meta
+      property="og:description"
+      content="Track daily expenses in English or Hinglish, monitor monthly budgets, view spending charts, and export CSV reports with KharchNiti."
+    />
+    <meta property="og:image" content="/og-card.png" />
+    <meta property="og:image:alt" content="KharchNiti – Daily Expense &amp; Budget Tracker" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="KharchNiti – Daily Expense &amp; Budget Tracker" />
+    <meta
+      name="twitter:description"
+      content="Track daily expenses in English or Hinglish, monitor monthly budgets, view spending charts, and export CSV reports with KharchNiti."
+    />
+    <meta name="twitter:image" content="/og-card.png" />
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "KharchNiti",
+        "alternateName": ["KharchaNiti", "KharchNiti Expense Tracker"],
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "All",
+        "description": "Track daily expenses in English or Hinglish, monitor monthly budgets, view spending charts, and export CSV reports with KharchNiti.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        }
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('smartkharcha_theme_v1');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+    <noscript>
+      <div style="padding:24px;font-family:sans-serif;text-align:center;">
+        Please enable JavaScript in your browser to use KharchNiti.
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

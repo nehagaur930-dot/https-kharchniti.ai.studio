@@ -1,0 +1,569 @@
+import { useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { ArrowRight, Plus, RefreshCw, Database } from 'lucide-react';
+import type { AiInsightsReport, Expense, ParsedExpenseDraft } from '../types';
+import {
+  getBudgetHealth,
+  getCategoryBreakdown,
+  getDailyTrend,
+  getDashboardMetrics,
+} from '../utils/analytics';
+import { formatDisplayDate, formatDisplayTime, formatINR } from '../utils/storage';
+import { AiSmartAddBar } from './AiSmartAddBar';
+import { CategoryIcon } from './CategoryIcon';
+
+interface DashboardViewProps {
+  expenses: Expense[];
+  monthlyBudget: number;
+  insightsReport: AiInsightsReport | null;
+  insightsLoading: boolean;
+  onGenerateInsights: () => void;
+  onQuickSaveDraft: (draft: ParsedExpenseDraft) => void;
+  onEditDraft: (draft: ParsedExpenseDraft) => void;
+  onOpenAddModal: () => void;
+  onEditExpense: (expense: Expense) => void;
+  onNavigateHistory: () => void;
+  onNavigateBudget: () => void;
+  onToggleSampleData: () => void;
+  sampleActive: boolean;
+}
+
+export function DashboardView({
+  expenses,
+  monthlyBudget,
+  insightsReport,
+  insightsLoading,
+  onGenerateInsights,
+  onQuickSaveDraft,
+  onEditDraft,
+  onOpenAddModal,
+  onEditExpense,
+  onNavigateHistory,
+  onNavigateBudget,
+  onToggleSampleData,
+  sampleActive,
+}: DashboardViewProps) {
+  const [trendRange, setTrendRange] = useState<7 | 30>(7);
+  const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
+
+  const metrics = useMemo(
+    () => getDashboardMetrics(expenses, monthlyBudget),
+    [expenses, monthlyBudget],
+  );
+  const budgetHealth = useMemo(() => getBudgetHealth(metrics.usedPercent), [metrics.usedPercent]);
+
+  const categorySlices = useMemo(() => {
+    const scope = metrics.monthExpenses.length > 0 ? metrics.monthExpenses : expenses;
+    return getCategoryBreakdown(scope);
+  }, [metrics.monthExpenses, expenses]);
+
+  const categoryTotal = useMemo(
+    () => categorySlices.reduce((acc, s) => acc + s.total, 0),
+    [categorySlices],
+  );
+
+  const dailyTrend = useMemo(
+    () => getDailyTrend(expenses, trendRange),
+    [expenses, trendRange],
+  );
+
+  const recentExpenses = useMemo(
+    () => [...expenses].sort((a, b) => b.dateTime.localeCompare(a.dateTime)).slice(0, 5),
+    [expenses],
+  );
+
+  const currentMonthLabel = new Date().toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const clampedProgress = Math.min(100, Math.max(0, metrics.usedPercent));
+
+  return (
+    <div className="space-y-6">
+      {/* AI Smart Add bar */}
+      <AiSmartAddBar onQuickSave={onQuickSaveDraft} onEditDraft={onEditDraft} />
+
+      {/* Top Summary Cards */}
+      <section aria-label="Spending summary" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Today&apos;s Spending
+          </p>
+          <p className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-2 tracking-tight">
+            {formatINR(metrics.todayTotal)}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+            {metrics.todayCount === 0
+              ? 'No entries logged today'
+              : `${metrics.todayCount} ${metrics.todayCount === 1 ? 'entry' : 'entries'} today`}
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            This Month&apos;s Spending
+          </p>
+          <p className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-2 tracking-tight">
+            {formatINR(metrics.monthTotal)}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+            {currentMonthLabel} · Avg {formatINR(metrics.dailyAverage)}/day
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Remaining Budget
+            </p>
+            <button
+              type="button"
+              onClick={onNavigateBudget}
+              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap cursor-pointer"
+            >
+              Adjust
+            </button>
+          </div>
+          <p
+            className={`text-2xl sm:text-3xl font-bold tabular-nums mt-2 tracking-tight ${
+              metrics.remainingBudget < 0
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-slate-900 dark:text-slate-100'
+            }`}
+          >
+            {metrics.remainingBudget < 0
+              ? `-${formatINR(Math.abs(metrics.remainingBudget))}`
+              : formatINR(metrics.remainingBudget)}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+            {metrics.remainingBudget < 0
+              ? `Over ${formatINR(monthlyBudget)} monthly limit`
+              : `${formatINR(metrics.safeDailyLimit)}/day safe for ${metrics.daysRemaining}d left`}
+          </p>
+        </div>
+      </section>
+
+      {/* Budget Progress Bar */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Monthly Budget Progress
+            </h2>
+            <span className={`text-xs font-medium ${budgetHealth.textClass}`}>
+              {budgetHealth.label}
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {formatINR(metrics.monthTotal)} of {formatINR(monthlyBudget)} ({Math.round(metrics.usedPercent)}%)
+          </p>
+        </div>
+        <div
+          className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
+          role="progressbar"
+          aria-valuenow={Math.round(metrics.usedPercent)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Monthly budget used"
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${budgetHealth.barClass}`}
+            style={{ width: `${clampedProgress}%` }}
+          />
+        </div>
+        <div className="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 mt-2 tabular-nums">
+          <span>0%</span>
+          <span>70% Caution</span>
+          <span>90% Alert</span>
+          <span>100%</span>
+        </div>
+      </section>
+
+      {/* Empty State or Charts */}
+      {expenses.length === 0 ? (
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            No expenses recorded yet
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto">
+            Add your first daily expense using Smart Add above, tap the button below, or load realistic sample data to explore charts and insights.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add First Expense</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleSampleData}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <Database className="w-4 h-4" />
+              <span>Load Sample Data</span>
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Charts Grid */}
+          <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            {/* Donut Chart: Category Breakdown */}
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col">
+              <div className="flex items-baseline justify-between gap-2 mb-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Category Breakdown
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {metrics.monthExpenses.length > 0 ? currentMonthLabel : 'All recorded entries'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative h-52 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={180}>
+                  <PieChart>
+                    <Pie
+                      data={categorySlices}
+                      dataKey="total"
+                      nameKey="category"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={62}
+                      outerRadius={88}
+                      paddingAngle={2}
+                      stroke="none"
+                    >
+                      {categorySlices.map((entry) => (
+                        <Cell key={entry.category} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value) => formatINR(Number(value))}
+                      contentStyle={{
+                        backgroundColor: 'var(--color-slate-900, #0f172a)',
+                        border: 'none',
+                        borderRadius: '10px',
+                        color: '#f8fafc',
+                        fontSize: '12px',
+                        padding: '8px 12px',
+                      }}
+                      itemStyle={{ color: '#f8fafc' }}
+                      labelStyle={{ color: '#cbd5e1', fontWeight: 600 }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Total</span>
+                  <span className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                    {formatINR(categoryTotal)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                {categorySlices.slice(0, 5).map((slice) => (
+                  <div key={slice.category} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-sm shrink-0"
+                        style={{ backgroundColor: slice.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
+                        {slice.category}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 tabular-nums shrink-0">
+                      <span className="text-slate-400 dark:text-slate-500">
+                        {Math.round(slice.percentage)}%
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 w-20 text-right">
+                        {formatINR(slice.total)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Daily Spending Trend Chart */}
+            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Daily Spending Trend
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    Total {formatINR(dailyTrend.reduce((sum, p) => sum + p.total, 0))} in last {trendRange} days
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => setChartType('bar')}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        chartType === 'bar'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      Bar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChartType('line')}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        chartType === 'line'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      Line
+                    </button>
+                  </div>
+
+                  <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => setTrendRange(7)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        trendRange === 7
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      7D
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTrendRange(30)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        trendRange === 30
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      30D
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="h-64 sm:h-72 w-full min-w-0 mt-auto">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
+                  {chartType === 'bar' ? (
+                    <BarChart data={dailyTrend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-100 dark:text-slate-800" vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tickLine={false}
+                        axisLine={false}
+                        interval={trendRange === 30 ? 4 : 0}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)}
+                      />
+                      <Tooltip
+                        formatter={(value) => [formatINR(Number(value)), 'Spent']}
+                        cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          border: 'none',
+                          borderRadius: '10px',
+                          color: '#f8fafc',
+                          fontSize: '12px',
+                          padding: '8px 12px',
+                        }}
+                        itemStyle={{ color: '#34d399' }}
+                        labelStyle={{ color: '#cbd5e1', fontWeight: 600 }}
+                      />
+                      <Bar dataKey="total" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                    </BarChart>
+                  ) : (
+                    <LineChart data={dailyTrend} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-100 dark:text-slate-800" vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tickLine={false}
+                        axisLine={false}
+                        interval={trendRange === 30 ? 4 : 0}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: '#94a3b8' }}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)}
+                      />
+                      <Tooltip
+                        formatter={(value) => [formatINR(Number(value)), 'Spent']}
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          border: 'none',
+                          borderRadius: '10px',
+                          color: '#f8fafc',
+                          fontSize: '12px',
+                          padding: '8px 12px',
+                        }}
+                        itemStyle={{ color: '#34d399' }}
+                        labelStyle={{ color: '#cbd5e1', fontWeight: 600 }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="total"
+                        stroke="#059669"
+                        strokeWidth={2.5}
+                        dot={trendRange === 7 ? { r: 3.5, fill: '#059669', strokeWidth: 0 } : false}
+                        activeDot={{ r: 5, fill: '#10b981' }}
+                      />
+                    </LineChart>
+                  )}
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </section>
+
+          {/* AI Insights Preview & Recent Expenses */}
+          <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            {/* Recent Expenses */}
+            <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Recent Expenses
+                </h2>
+                <button
+                  type="button"
+                  onClick={onNavigateHistory}
+                  className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                >
+                  <span>View all</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {recentExpenses.map((exp) => (
+                  <button
+                    key={exp.id}
+                    type="button"
+                    onClick={() => onEditExpense(exp)}
+                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 -mx-2 px-2 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryIcon category={exp.category} size="sm" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                          {exp.note || exp.category}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                          {exp.category} · {exp.paymentMode} · {formatDisplayDate(exp.dateTime.slice(0, 10))}
+                          {formatDisplayTime(exp.dateTime) ? `, ${formatDisplayTime(exp.dateTime)}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap shrink-0">
+                      {formatINR(exp.amount)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* AI Insights Preview */}
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Spending Insights
+                </h2>
+                <button
+                  type="button"
+                  onClick={onGenerateInsights}
+                  disabled={insightsLoading}
+                  className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${insightsLoading ? 'animate-spin' : ''}`} />
+                  <span>{insightsReport ? 'Refresh' : 'Generate'}</span>
+                </button>
+              </div>
+
+              {insightsLoading ? (
+                <div className="space-y-3 py-2 flex-1">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="space-y-1.5 animate-pulse">
+                      <div className="h-3.5 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
+                      <div className="h-3 w-full rounded bg-slate-100 dark:bg-slate-800/60" />
+                    </div>
+                  ))}
+                </div>
+              ) : insightsReport && insightsReport.insights.length > 0 ? (
+                <div className="space-y-3.5 flex-1">
+                  {insightsReport.insights.slice(0, 3).map((item, idx) => (
+                    <div key={idx} className="pb-3 border-b border-slate-100 dark:border-slate-800 last:border-b-0 last:pb-0">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                        {item.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col justify-center py-4">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Generate personalized observations based on your monthly budget, top categories, and weekly spending trend.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onGenerateInsights}
+                    className="mt-4 min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium hover:opacity-90 transition-opacity self-start cursor-pointer"
+                  >
+                    Generate Insights
+                  </button>
+                </div>
+              )}
+
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="text-slate-500 dark:text-slate-400">
+                  {sampleActive ? 'Viewing sample data' : 'Saved locally'}
+                </span>
+                <button
+                  type="button"
+                  onClick={onNavigateBudget}
+                  className="text-slate-700 dark:text-slate-300 font-medium hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                >
+                  Open full report
+                </button>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

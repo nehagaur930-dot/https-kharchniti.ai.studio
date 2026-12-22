@@ -1,0 +1,6 @@
+{
+  "name": "SmartKharcha",
+  "description": "An AI-powered daily expense tracker with Hinglish natural-language entry, visual spending charts, budget tracking, and actionable insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

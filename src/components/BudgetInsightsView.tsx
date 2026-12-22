@@ -1,0 +1,440 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Database,
+  Download,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
+import type { AiInsightsReport, Expense } from '../types';
+import { BUDGET_PRESETS } from '../constants';
+import {
+  getBudgetHealth,
+  getCategoryBreakdown,
+  getDashboardMetrics,
+} from '../utils/analytics';
+import { formatINR } from '../utils/storage';
+import { CategoryIcon } from './CategoryIcon';
+import { PWAInstallButton } from './PWAInstallButton';
+
+interface BudgetInsightsViewProps {
+  expenses: Expense[];
+  monthlyBudget: number;
+  onUpdateBudget: (amount: number) => void;
+  insightsReport: AiInsightsReport | null;
+  insightsLoading: boolean;
+  insightsError: string | null;
+  onGenerateInsights: () => void;
+  sampleActive: boolean;
+  onToggleSampleData: () => void;
+  onExportCsv: () => void;
+  onClearAllData: () => void;
+}
+
+export function BudgetInsightsView({
+  expenses,
+  monthlyBudget,
+  onUpdateBudget,
+  insightsReport,
+  insightsLoading,
+  insightsError,
+  onGenerateInsights,
+  sampleActive,
+  onToggleSampleData,
+  onExportCsv,
+  onClearAllData,
+}: BudgetInsightsViewProps) {
+  const [budgetInput, setBudgetInput] = useState(String(monthlyBudget));
+  const [budgetError, setBudgetError] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    setBudgetInput(String(monthlyBudget));
+  }, [monthlyBudget]);
+
+  const metrics = useMemo(
+    () => getDashboardMetrics(expenses, monthlyBudget),
+    [expenses, monthlyBudget],
+  );
+  const budgetHealth = useMemo(
+    () => getBudgetHealth(metrics.usedPercent),
+    [metrics.usedPercent],
+  );
+  const categoryBreakdown = useMemo(
+    () => getCategoryBreakdown(metrics.monthExpenses.length > 0 ? metrics.monthExpenses : expenses),
+    [metrics.monthExpenses, expenses],
+  );
+
+  function handleSaveBudget(e: React.FormEvent) {
+    e.preventDefault();
+    const val = Number(budgetInput.trim());
+    if (!budgetInput.trim() || !Number.isFinite(val) || val <= 0) {
+      setBudgetError('Enter a valid monthly budget greater than ₹0.');
+      return;
+    }
+    if (val > 100000000) {
+      setBudgetError('Please enter a realistic monthly budget limit.');
+      return;
+    }
+    setBudgetError(null);
+    onUpdateBudget(Math.round(val));
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2000);
+  }
+
+  const clampedProgress = Math.min(100, Math.max(0, metrics.usedPercent));
+
+  const toneLabel: Record<'positive' | 'info' | 'warning', { label: string; className: string }> = {
+    positive: { label: 'Good', className: 'text-emerald-700 dark:text-emerald-400' },
+    info: { label: 'Note', className: 'text-blue-700 dark:text-blue-400' },
+    warning: { label: 'Attention', className: 'text-amber-700 dark:text-amber-400' },
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Monthly Budget Limit Card */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div className="flex-1 space-y-4">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Monthly Budget Limit
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Progress bar turns green below 70%, amber between 70%–90%, and red above 90%.
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveBudget} className="flex flex-col sm:flex-row gap-2.5 max-w-md" noValidate>
+              <div className="relative flex-1">
+                <span
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 dark:text-slate-500"
+                  aria-hidden="true"
+                >
+                  ₹
+                </span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  value={budgetInput}
+                  onChange={(e) => {
+                    setBudgetInput(e.target.value);
+                    if (budgetError) setBudgetError(null);
+                  }}
+                  aria-label="Monthly budget limit in rupees"
+                  className="w-full min-h-[44px] pl-8 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-500/30"
+                />
+              </div>
+              <button
+                type="submit"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {savedNotice ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>Saved</span>
+                  </>
+                ) : (
+                  <span>Save Budget</span>
+                )}
+              </button>
+            </form>
+
+            {budgetError && (
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">
+                {budgetError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-500 dark:text-slate-400">Quick presets:</span>
+              {BUDGET_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setBudgetInput(String(preset));
+                    setBudgetError(null);
+                    onUpdateBudget(preset);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums border transition-colors cursor-pointer ${
+                    monthlyBudget === preset
+                      ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {formatINR(preset)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:w-80 space-y-3 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-6">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Current Status
+              </span>
+              <span className={`text-xs font-semibold ${budgetHealth.textClass}`}>
+                {budgetHealth.label} · {Math.round(metrics.usedPercent)}%
+              </span>
+            </div>
+            <div
+              className="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
+              role="progressbar"
+              aria-valuenow={Math.round(metrics.usedPercent)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${budgetHealth.barClass}`}
+                style={{ width: `${clampedProgress}%` }}
+              />
+            </div>
+            <dl className="space-y-2 pt-1 text-xs">
+              <div className="flex justify-between">
+                <dt className="text-slate-500 dark:text-slate-400">Spent this month</dt>
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatINR(metrics.monthTotal)}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500 dark:text-slate-400">Remaining</dt>
+                <dd
+                  className={`font-semibold tabular-nums ${
+                    metrics.remainingBudget < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-900 dark:text-slate-100'
+                  }`}
+                >
+                  {metrics.remainingBudget < 0
+                    ? `-${formatINR(Math.abs(metrics.remainingBudget))}`
+                    : formatINR(metrics.remainingBudget)}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500 dark:text-slate-400">Daily average</dt>
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatINR(metrics.dailyAverage)}/day
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500 dark:text-slate-400">Safe daily limit</dt>
+                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {formatINR(metrics.safeDailyLimit)}/day
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* Spending Insights Section */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Spending Insights
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Actionable tips based on your actual category split, weekly trend, and budget pace.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onGenerateInsights}
+            disabled={insightsLoading || expenses.length === 0}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity whitespace-nowrap cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${insightsLoading ? 'animate-spin' : ''}`} />
+            <span>{insightsReport ? 'Refresh Insights' : 'Generate Insights'}</span>
+          </button>
+        </div>
+
+        {insightsError && (
+          <p className="mb-4 text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">
+            {insightsError}
+          </p>
+        )}
+
+        {insightsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="py-4 border-t border-slate-100 dark:border-slate-800 animate-pulse space-y-2">
+                <div className="h-4 w-2/5 rounded bg-slate-200 dark:bg-slate-800" />
+                <div className="h-3.5 w-full rounded bg-slate-100 dark:bg-slate-800/60" />
+                <div className="h-3.5 w-4/5 rounded bg-slate-100 dark:bg-slate-800/60" />
+              </div>
+            ))}
+          </div>
+        ) : insightsReport && insightsReport.insights.length > 0 ? (
+          <div className="space-y-4">
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+              {insightsReport.headline}
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1">
+              {insightsReport.insights.map((item, idx) => {
+                const tone = toneLabel[item.tone] ?? toneLabel.info;
+                return (
+                  <article
+                    key={idx}
+                    className="py-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {item.title}
+                      </h3>
+                      <span className={`text-xs font-medium shrink-0 ${tone.className}`}>
+                        {tone.label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {item.detail}
+                    </p>
+                    {item.action && (
+                      <p className="text-xs font-medium text-slate-800 dark:text-slate-200 mt-0.5">
+                        Next step: {item.action}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 pt-2 tabular-nums">
+              Updated{' '}
+              {new Date(insightsReport.generatedAt).toLocaleString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+              })}
+            </p>
+          </div>
+        ) : (
+          <div className="py-6 border-t border-slate-100 dark:border-slate-800">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {expenses.length === 0
+                ? 'Add at least one expense (or load sample data below) to generate personalized spending insights.'
+                : 'Click "Generate Insights" to get tailored observations on your spending habits and budget pace.'}
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Category Share Breakdown Table */}
+      {categoryBreakdown.length > 0 && (
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">
+            Category Share
+          </h2>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {categoryBreakdown.map((slice) => (
+              <div key={slice.category} className="py-3 flex items-center gap-3">
+                <CategoryIcon category={slice.category} size="sm" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                    <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                      {slice.category}
+                    </span>
+                    <div className="flex items-baseline gap-3 text-xs tabular-nums shrink-0">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {slice.count} {slice.count === 1 ? 'entry' : 'entries'} · {Math.round(slice.percentage)}%
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 w-20 text-right">
+                        {formatINR(slice.total)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.min(100, slice.percentage)}%`,
+                        backgroundColor: slice.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Data & Preferences */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Data Management
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            All expenses are saved automatically in this browser&apos;s local storage—no account required.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <PWAInstallButton variant="card" />
+          <button
+            type="button"
+            onClick={onToggleSampleData}
+            className={`min-h-[42px] px-4 py-2 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              sampleActive
+                ? 'border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/70'
+                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Database className="w-4 h-4" />
+            <span>{sampleActive ? 'Remove Sample Data' : 'Load Sample Data'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportCsv}
+            disabled={expenses.length === 0}
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export CSV</span>
+          </button>
+
+          {!confirmClear ? (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              disabled={expenses.length === 0}
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Clear All Data</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                Delete all {expenses.length} entries?
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClearAllData();
+                  setConfirmClear(false);
+                }}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClear(false)}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

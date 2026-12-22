@@ -1,0 +1,33 @@
+Role: Act as a Senior Full-Stack App Developer and UI/UX Designer.
+
+Objective: Build a simple, clean, modern, and professional AI-powered Daily Expense Tracker web/mobile-responsive application named "SmartKharcha" (or a similar minimal name). The app should help any everyday user easily add, view, categorize, and track their daily expenses with minimal effort.
+
+1. Core Features & Functionality:
+- Quick Add Expense:
+  - A simple form with Amount (₹), Category (Food, Travel, Shopping, Bills, Health, Entertainment, Other), Date & Time (default: today), Payment Mode (UPI, Cash, Card, Bank), and an optional short Note.
+  - AI Smart Add (NLP Input): A single text bar where the user can type naturally in English or Hinglish—for example, "Paid 150 for chai and samosa via UPI" or "Auto kiraya 40 cash"—and the app automatically extracts the amount, category, payment mode, and note to pre-fill or save the expense.
+- Dashboard & Summary View:
+  - Top cards showing: Today's Total Spending, This Month's Total Spending, and Remaining Monthly Budget.
+  - Clean visual charts (a Pie/Donut chart for category-wise spending and a Bar/Line chart for daily spending trend over the last 7 or 30 days).
+- Expense History (View & Manage):
+  - A searchable and filterable list of all expenses (filter by date, category, or payment mode).
+  - Edit and Delete options for every entry.
+  - Smooth empty states when no expenses are recorded yet.
+- Budget Setting & AI Insights:
+  - Option to set a Monthly Budget limit.
+  - Visual progress bar showing how much budget is used (changes color: green < 70%, yellow 70–90%, red > 90%).
+  - AI Insights Section: Generate simple, actionable insights based on the user's spending data (e.g., "You spent 35% of your budget on Food this week" or "Your daily average is ₹450").
+
+2. UI/UX & Design Requirements:
+- Minimal, uncluttered, and mobile-first responsive layout so it works smoothly on both phones and laptops.
+- Use a calm, professional color palette (clean white/light-gray background with a primary accent like indigo or emerald green) and an optional Dark Mode toggle.
+- Use clear typography, soft shadows, rounded cards, and crisp icons for each category.
+- Floating "+" button on mobile for instant expense entry.
+
+3. Data Storage & Technical Stack:
+- Use LocalStorage (or Supabase/Firebase if backend is supported) so user data persists across page reloads without forcing mandatory login on the first screen.
+- Include an option to export expense history as a CSV file.
+- Write clean, modular, well-commented code with proper error handling and input validation (e.g., prevent negative amounts or empty submissions).
+
+4. Expected Output:
+- Provide the complete, working application with clean UI, dummy sample data toggle (so the user can test charts immediately), and responsive navigation (Dashboard, Add, History, Budget/Settings).
