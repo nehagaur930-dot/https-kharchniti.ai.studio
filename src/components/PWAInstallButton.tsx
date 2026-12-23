@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { ANDROID_APK_URL } from './AndroidDownloadLink';
 
 interface PWAInstallButtonProps {
   variant?: 'sidebar' | 'header' | 'card';
@@ -124,20 +125,36 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
                   </li>
                 </ol>
               ) : (
-                <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
-                  <li className="flex gap-2.5">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">1.</span>
-                    <span>Open this link in <strong>Chrome</strong> on your Android phone.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">2.</span>
-                    <span>Tap the top-right <strong>menu (⋮)</strong> button.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">3.</span>
-                    <span>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span>
-                  </li>
-                </ol>
+                <div className="space-y-4">
+                  <a
+                    href={ANDROID_APK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Download Android App (.apk)</span>
+                  </a>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Or install directly from Chrome:
+                    </p>
+                    <ol className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                      <li className="flex gap-2.5">
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">1.</span>
+                        <span>Open this link in <strong>Chrome</strong> on your Android phone.</span>
+                      </li>
+                      <li className="flex gap-2.5">
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">2.</span>
+                        <span>Tap the top-right <strong>menu (⋮)</strong> button.</span>
+                      </li>
+                      <li className="flex gap-2.5">
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">3.</span>
+                        <span>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span>
+                      </li>
+                    </ol>
+                  </div>
+                </div>
               )}
 
               <button

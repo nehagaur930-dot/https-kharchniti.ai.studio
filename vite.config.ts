@@ -81,7 +81,14 @@ function legacyCssCompat(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
-      const transformedCss = new Set<string>();
+      const indexAsset = bundle['index.html'];
+      if (!indexAsset || indexAsset.type !== 'asset' || typeof indexAsset.source !== 'string') {
+        return;
+      }
+
+      let html = indexAsset.source;
+      const inlinedFiles: string[] = [];
+
       for (const fileName of Object.keys(bundle)) {
         if (!fileName.endsWith('.css')) continue;
         const asset = bundle[fileName];
@@ -95,21 +102,27 @@ function legacyCssCompat(): Plugin {
         );
         // Add 100vh fallback before 100dvh declarations
         css = css.replace(/min-height:\s*100dvh/gi, 'min-height:100vh;min-height:100dvh');
-        asset.source = css;
-        transformedCss.add(fileName);
+        // Prevent accidental closing </style> breakout
+        const safeCss = css.replace(/<\/style/gi, '<\\/style');
+
+        const escaped = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const linkRegex = new RegExp(
+          `<link\\b[^>]*rel=["']stylesheet["'][^>]*href=["']\\/${escaped}(?:\\?[^"']*)?["'][^>]*>`,
+          'gi',
+        );
+        if (linkRegex.test(html)) {
+          html = html.replace(linkRegex, `<style data-kharchniti-css="inline">${safeCss}</style>`);
+          inlinedFiles.push(fileName);
+        } else {
+          asset.source = css;
+        }
       }
 
-      const indexAsset = bundle['index.html'];
-      if (indexAsset && indexAsset.type === 'asset' && typeof indexAsset.source === 'string') {
-        let html = indexAsset.source;
-        for (const cssFile of transformedCss) {
-          html = html.replace(
-            new RegExp(`(href="/${cssFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}")`, 'g'),
-            `href="/${cssFile}?compat=2"`,
-          );
-        }
-        indexAsset.source = html;
+      for (const fileName of inlinedFiles) {
+        delete bundle[fileName];
       }
+
+      indexAsset.source = html;
     },
   };
 }
