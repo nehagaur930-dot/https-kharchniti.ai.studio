@@ -47,6 +47,7 @@ import {
   updateCloudExpense,
   updateUserPreferences,
 } from './lib/cloudStore';
+import { WelcomeView } from './components/WelcomeView';
 import { LoginView } from './components/LoginView';
 import { VerifyEmailView } from './components/VerifyEmailView';
 import { DashboardView } from './components/DashboardView';
@@ -85,6 +86,7 @@ function createExpenseId(): string {
 }
 
 export default function App() {
+  const [welcomeAccepted, setWelcomeAccepted] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [userVerified, setUserVerified] = useState(false);
@@ -467,6 +469,17 @@ export default function App() {
       setInsightsLoading(false);
     }
   }, [expenses, monthlyBudget, showToast]);
+
+  // Startup welcome screen
+  if (!welcomeAccepted) {
+    return (
+      <WelcomeView
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onAccept={() => setWelcomeAccepted(true)}
+      />
+    );
+  }
 
   // Initial auth loading gate
   if (!authReady || (user && userVerified && !profileReady)) {
