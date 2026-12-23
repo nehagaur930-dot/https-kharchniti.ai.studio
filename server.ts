@@ -431,6 +431,10 @@ async function startServer() {
         }),
       );
       app.get('*', (req: Request, res: Response) => {
+        if (req.path.startsWith('/assets/')) {
+          res.status(404).end();
+          return;
+        }
         if (!fs.existsSync(indexHtmlPath)) {
           res.status(404).send('App build not found.');
           return;

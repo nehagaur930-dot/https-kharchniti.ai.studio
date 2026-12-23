@@ -3,13 +3,123 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import type {Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+function oklchToRgb(lStr: string, cStr: string, hStr?: string, aStr?: string): string {
+  const L = lStr.endsWith('%') ? parseFloat(lStr) / 100 : parseFloat(lStr);
+  const C = parseFloat(cStr);
+  const h = (parseFloat(hStr || '0') * Math.PI) / 180;
+  const a = C * Math.cos(h);
+  const b = C * Math.sin(h);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  const toSrgb = (v: number) => {
+    const c = Math.max(0, Math.min(1, v));
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  };
+  const r = Math.round(toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s) * 255);
+  const g = Math.round(toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s) * 255);
+  const bl = Math.round(toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s) * 255);
+  if (aStr !== undefined) {
+    const alpha = aStr.endsWith('%') ? parseFloat(aStr) / 100 : parseFloat(aStr);
+    return `rgba(${r}, ${g}, ${bl}, ${+alpha.toFixed(4)})`;
+  }
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function unwrapCssLayers(css: string): string {
+  // Remove bare @layer order declarations like "@layer properties, theme, base;"
+  const withoutOrder = css.replace(/@layer\s+[\w,\s-]+;/g, '');
+  let result = '';
+  let i = 0;
+
+  while (i < withoutOrder.length) {
+    const idx = withoutOrder.indexOf('@layer', i);
+    if (idx === -1) {
+      result += withoutOrder.slice(i);
+      break;
+    }
+    const openBrace = withoutOrder.indexOf('{', idx);
+    const nextSemi = withoutOrder.indexOf(';', idx);
+    if (openBrace === -1 || (nextSemi !== -1 && nextSemi < openBrace)) {
+      result += withoutOrder.slice(i, nextSemi === -1 ? withoutOrder.length : nextSemi + 1);
+      i = nextSemi === -1 ? withoutOrder.length : nextSemi + 1;
+      continue;
+    }
+    const header = withoutOrder.slice(idx, openBrace);
+    if (!/^@layer\s+[\w\s,.-]+$/.test(header.trim())) {
+      result += withoutOrder.slice(i, openBrace + 1);
+      i = openBrace + 1;
+      continue;
+    }
+    // Emit content before @layer
+    result += withoutOrder.slice(i, idx);
+    // Walk braces to find the matching closing brace
+    let depth = 1;
+    let j = openBrace + 1;
+    while (j < withoutOrder.length && depth > 0) {
+      const ch = withoutOrder[j];
+      if (ch === '{') depth += 1;
+      else if (ch === '}') depth -= 1;
+      j += 1;
+    }
+    result += withoutOrder.slice(openBrace + 1, j - 1);
+    i = j;
+  }
+
+  return result;
+}
+
+function legacyCssCompat(): Plugin {
+  return {
+    name: 'legacy-css-compat',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const transformedCss = new Set<string>();
+      for (const fileName of Object.keys(bundle)) {
+        if (!fileName.endsWith('.css')) continue;
+        const asset = bundle[fileName];
+        if (asset.type !== 'asset' || typeof asset.source !== 'string') continue;
+
+        let css = unwrapCssLayers(asset.source);
+        // Convert oklch(L% C H [/ A]) -> rgb()/rgba() for older mobile WebViews
+        css = css.replace(
+          /oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+|none)(?:\s*\/\s*([\d.]+%?))?\s*\)/gi,
+          (_match, l, c, h, a) => oklchToRgb(l, c, h === 'none' ? '0' : h, a),
+        );
+        // Add 100vh fallback before 100dvh declarations
+        css = css.replace(/min-height:\s*100dvh/gi, 'min-height:100vh;min-height:100dvh');
+        asset.source = css;
+        transformedCss.add(fileName);
+      }
+
+      const indexAsset = bundle['index.html'];
+      if (indexAsset && indexAsset.type === 'asset' && typeof indexAsset.source === 'string') {
+        let html = indexAsset.source;
+        for (const cssFile of transformedCss) {
+          html = html.replace(
+            new RegExp(`(href="/${cssFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}")`, 'g'),
+            `href="/${cssFile}?compat=2"`,
+          );
+        }
+        indexAsset.source = html;
+      }
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      legacyCssCompat(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
