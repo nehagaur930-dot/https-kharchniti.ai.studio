@@ -57,6 +57,7 @@ import { BudgetInsightsView } from './components/BudgetInsightsView';
 import { ExpenseModal } from './components/ExpenseForm';
 import { Toast } from './components/Toast';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { AndroidDownloadLink } from './components/AndroidDownloadLink';
 import { OfflineBanner } from './components/OfflineBanner';
 
 const NAV_ITEMS: Array<{
@@ -555,6 +556,7 @@ export default function App() {
 
         <div className="px-3 py-3 border-t border-slate-100 dark:border-slate-800 space-y-1">
           <PWAInstallButton variant="sidebar" />
+          <AndroidDownloadLink variant="sidebar" />
           <button
             type="button"
             onClick={handleToggleSampleData}

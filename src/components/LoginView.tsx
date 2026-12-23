@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import { Eye, EyeOff, Loader2, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { auth, googleProvider } from '../lib/firebase';
+import { AndroidDownloadLink } from './AndroidDownloadLink';
 
 interface LoginViewProps {
   theme: 'light' | 'dark';
@@ -379,10 +380,13 @@ export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
             )}
           </section>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5 text-center">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>Each account&apos;s data stays private and backed up in the cloud.</span>
-          </p>
+          <div className="space-y-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5 text-center">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Each account&apos;s data stays private and backed up in the cloud.</span>
+            </p>
+            <AndroidDownloadLink variant="card" />
+          </div>
         </div>
       </main>
     </div>
