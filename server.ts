@@ -376,6 +376,21 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
   res.type('application/xml').send(xml);
 });
 
+app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+  const candidates = [
+    path.resolve(__dirname, 'dist', '.well-known', 'assetlinks.json'),
+    path.resolve(__dirname, 'public', '.well-known', 'assetlinks.json'),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    res.status(404).json({ error: 'assetlinks.json not found' });
+    return;
+  }
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(filePath, { dotfiles: 'allow' });
+});
+
 async function startServer() {
   const isProduction =
     process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onrender.https_kharchniti_ai_studio.twa",
+      "sha256_cert_fingerprints": [
+        "13:BC:84:40:36:46:31:32:DC:8E:A4:36:3B:38:A9:94:72:82:44:C8:9E:08:8C:27:BA:90:EC:2B:E9:CF:4C:1C"
+      ]
+    }
+  }
+]
