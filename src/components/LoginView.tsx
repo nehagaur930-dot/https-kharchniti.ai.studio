@@ -148,39 +148,42 @@ export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col pt-safe pb-safe">
-      {/* Minimal top bar for theme toggle */}
-      <header className="px-4 sm:px-6 h-14 flex items-center justify-end">
+      {/* Minimal top bar */}
+      <header className="px-4 sm:px-8 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/pwa-192x192.png"
+            alt="KharchNiti logo"
+            className="w-7 h-7 rounded-lg"
+          />
+          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+            KharchNiti
+          </span>
+        </div>
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="min-h-[40px] min-w-[40px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+          className="min-h-[44px] min-w-[44px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
         >
           {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
         </button>
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-6">
-        <div className="w-full max-w-sm space-y-6">
+        <div className="w-full max-w-sm space-y-5">
           {/* Brand Header */}
-          <div className="text-center space-y-2.5">
-            <img
-              src="/pwa-192x192.png"
-              alt="KharchNiti logo"
-              className="w-14 h-14 rounded-2xl mx-auto shadow-sm"
-            />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                KharchNiti
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Sign in to save your daily expenses and budgets securely across devices.
-              </p>
-            </div>
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 text-balance">
+              Welcome back
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Sign in to keep your daily expenses and budgets safely synced across devices.
+            </p>
           </div>
 
           {/* Auth Card */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
             {/* Google Sign-In */}
             <button
               type="button"

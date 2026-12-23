@@ -185,10 +185,12 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/**', '**/node_modules/**'],
+          globIgnores: ['**/assets/aistudio/**', '**/node_modules/**', '**/*.apk'],
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/\.well-known\//,
+            /^\/download\//,
+            /\.apk$/i,
             /^\/privacy\.html$/,
             /^\/sitemap\.xml$/,
             /^\/robots\.txt$/,

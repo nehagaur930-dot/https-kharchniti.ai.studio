@@ -391,6 +391,22 @@ app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
   res.sendFile(filePath, { dotfiles: 'allow' });
 });
 
+app.get('/download/kharchniti.apk', (_req: Request, res: Response) => {
+  const candidates = [
+    path.resolve(__dirname, 'dist', 'KharchNiti.apk'),
+    path.resolve(__dirname, 'public', 'KharchNiti.apk'),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    res.status(404).send('APK file not found.');
+    return;
+  }
+  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Disposition', 'attachment; filename="KharchNiti.apk"');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.sendFile(filePath);
+});
+
 async function startServer() {
   const isProduction =
     process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
@@ -416,6 +432,10 @@ async function startServer() {
         express.static(distPath, {
           index: false,
           setHeaders: (res, filePath) => {
+            if (filePath.endsWith('.apk')) {
+              res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+              res.setHeader('Content-Disposition', 'attachment; filename="KharchNiti.apk"');
+            }
             if (filePath.endsWith('.webmanifest')) {
               res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
             }

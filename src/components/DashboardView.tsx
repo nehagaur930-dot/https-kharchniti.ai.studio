@@ -97,20 +97,20 @@ export function DashboardView({
       {/* Top Summary: Mobile-first compact Hero Budget Card + 2-up stats */}
       <section aria-label="Spending summary" className="space-y-3 sm:space-y-4">
         {/* Mobile Hero Card (< sm) */}
-        <div className="sm:hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+        <div className="sm:hidden bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-800 rounded-2xl p-5 text-white shadow-sm space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-emerald-100/90">
                 {currentMonthLabel} Spending
               </p>
-              <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 tracking-tight">
+              <p className="text-3xl font-bold text-white tabular-nums mt-1 tracking-tight">
                 {formatINR(metrics.monthTotal)}
               </p>
             </div>
             <button
               type="button"
               onClick={onNavigateBudget}
-              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 whitespace-nowrap cursor-pointer"
+              className="min-h-[34px] text-xs font-semibold text-white px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/20 border border-white/20 whitespace-nowrap transition-colors cursor-pointer"
             >
               Budget
             </button>
@@ -118,17 +118,17 @@ export function DashboardView({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs tabular-nums">
-              <span className={`font-medium ${budgetHealth.textClass}`}>
+              <span className="font-medium text-emerald-50">
                 {budgetHealth.label} · {Math.round(metrics.usedPercent)}%
               </span>
-              <span className="text-slate-500 dark:text-slate-400">
+              <span className="text-emerald-100/90">
                 {metrics.remainingBudget < 0
                   ? `${formatINR(Math.abs(metrics.remainingBudget))} over`
                   : `${formatINR(metrics.remainingBudget)} left`}
               </span>
             </div>
             <div
-              className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
+              className="h-2 w-full bg-black/20 rounded-full overflow-hidden"
               role="progressbar"
               aria-valuenow={Math.round(metrics.usedPercent)}
               aria-valuemin={0}
@@ -136,28 +136,34 @@ export function DashboardView({
               aria-label="Monthly budget used"
             >
               <div
-                className={`h-full rounded-full transition-all duration-300 ${budgetHealth.barClass}`}
+                className={`h-full rounded-full transition-all duration-300 ${
+                  metrics.usedPercent >= 90
+                    ? 'bg-rose-400'
+                    : metrics.usedPercent >= 70
+                      ? 'bg-amber-300'
+                      : 'bg-white'
+                }`}
                 style={{ width: `${clampedProgress}%` }}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/15">
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Today</p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+              <p className="text-xs text-emerald-100/80">Today</p>
+              <p className="text-lg font-bold text-white tabular-nums mt-0.5">
                 {formatINR(metrics.todayTotal)}
               </p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+              <p className="text-[11px] text-emerald-100/75 tabular-nums">
                 {metrics.todayCount} {metrics.todayCount === 1 ? 'entry' : 'entries'}
               </p>
             </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Daily Average</p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+            <div className="pl-3 border-l border-white/15">
+              <p className="text-xs text-emerald-100/80">Daily Average</p>
+              <p className="text-lg font-bold text-white tabular-nums mt-0.5">
                 {formatINR(metrics.dailyAverage)}
               </p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+              <p className="text-[11px] text-emerald-100/75 tabular-nums">
                 {formatINR(metrics.safeDailyLimit)}/day safe
               </p>
             </div>
@@ -192,31 +198,29 @@ export function DashboardView({
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <div className="bg-gradient-to-br from-emerald-700 to-teal-800 rounded-2xl p-5 text-white shadow-xs">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-emerald-100/90">
                 Remaining Budget
               </p>
               <button
                 type="button"
                 onClick={onNavigateBudget}
-                className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap cursor-pointer"
+                className="text-xs font-semibold text-white hover:underline whitespace-nowrap cursor-pointer"
               >
                 Adjust
               </button>
             </div>
             <p
               className={`text-2xl lg:text-3xl font-bold tabular-nums mt-2 tracking-tight ${
-                metrics.remainingBudget < 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-slate-900 dark:text-slate-100'
+                metrics.remainingBudget < 0 ? 'text-rose-200' : 'text-white'
               }`}
             >
               {metrics.remainingBudget < 0
                 ? `-${formatINR(Math.abs(metrics.remainingBudget))}`
                 : formatINR(metrics.remainingBudget)}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+            <p className="text-xs text-emerald-100/85 mt-1.5 tabular-nums">
               {metrics.remainingBudget < 0
                 ? `Over ${formatINR(monthlyBudget)} monthly limit`
                 : `${formatINR(metrics.safeDailyLimit)}/day safe for ${metrics.daysRemaining}d left`}
