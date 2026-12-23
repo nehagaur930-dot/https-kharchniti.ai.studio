@@ -377,7 +377,10 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
 });
 
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const isProduction =
+    process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+
+  if (!isProduction) {
     const swKillScript = `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>{e.waitUntil((async()=>{try{const keys=await caches.keys();await Promise.all(keys.map((k)=>caches.delete(k)));}catch{}try{await self.registration.unregister();}catch{}const clients=await self.clients.matchAll({type:'window'});for(const c of clients){c.navigate(c.url);}})());});`;
     app.get(['/dev-sw.js', '/sw.js'], (_req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -398,7 +401,15 @@ async function startServer() {
         express.static(distPath, {
           index: false,
           setHeaders: (res, filePath) => {
-            if (filePath.endsWith('sw.js') || filePath.endsWith('index.html') || filePath.endsWith('manifest.webmanifest')) {
+            if (filePath.endsWith('.webmanifest')) {
+              res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+            }
+            if (
+              filePath.endsWith('sw.js') ||
+              filePath.endsWith('registerSW.js') ||
+              filePath.endsWith('index.html') ||
+              filePath.endsWith('manifest.webmanifest')
+            ) {
               res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
             }
           },
