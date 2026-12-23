@@ -12,7 +12,7 @@
     <meta name="robots" content="index, follow" />
     <meta name="google-site-verification" content="ktNOdtUZawwUi5-nJMFw-tQoFbm_NcUi5f9Zb_FACC4" />
     <meta name="google-site-verification" content="cxb6A3XONvJ9JntHSWcRWsLo1X2Bf74eFeL4ixtkm1o" />
-    <meta name="keywords" content="KharchNiti, KharchaNiti, daily expense tracker, budget tracker India, UPI expense log, monthly budget planner, hisab kitab app" />
+    <meta name="keywords" content="KharchNiti, KharchaNiti, Kharcha Niti, Kharch Niti, Sachin Gaud, daily expense tracker, budget tracker India, UPI expense log, monthly budget planner, hisab kitab app" />
 
     <!-- PWA & Mobile App Meta -->
     <meta name="theme-color" content="#059669" />
@@ -52,7 +52,7 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "KharchNiti",
-        "alternateName": ["KharchaNiti", "KharchNiti Expense Tracker"],
+        "alternateName": ["KharchaNiti", "Kharcha Niti", "Kharch Niti", "KharchNiti Expense Tracker"],
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "All",
         "description": "Track daily expenses in English or Hinglish, monitor monthly budgets, view spending charts, and export CSV reports with KharchNiti.",
@@ -88,7 +88,19 @@
         Please enable JavaScript in your browser to use KharchNiti.
       </div>
     </noscript>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        style="min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;"
+      >
+        <img
+          src="/pwa-192x192.png"
+          alt="KharchNiti"
+          style="width:56px;height:56px;border-radius:16px;"
+        />
+        <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">KharchNiti</div>
+        <div style="font-size:13px;opacity:0.65;">Loading app...</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

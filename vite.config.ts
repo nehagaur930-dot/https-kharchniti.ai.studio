@@ -62,7 +62,14 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/api\//],
+          globIgnores: ['**/assets/aistudio/**', '**/node_modules/**'],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/\.well-known\//,
+            /^\/privacy\.html$/,
+            /^\/sitemap\.xml$/,
+            /^\/robots\.txt$/,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^\/api\/.*/i,
