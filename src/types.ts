@@ -20,6 +20,7 @@ export interface Expense {
   dateTime: string;
   note: string;
   createdAt: string;
+  isSample?: boolean;
 }
 
 export interface ParsedExpenseDraft {

@@ -109,36 +109,24 @@ export function generateSampleExpenses(): Expense[] {
     { daysAgo: 1, hour: 18, minute: 20, amount: 520, category: 'Food', paymentMode: 'Card', note: 'Fresh veggies & milk' },
     { daysAgo: 1, hour: 11, minute: 10, amount: 200, category: 'Travel', paymentMode: 'UPI', note: 'Metro card recharge' },
     { daysAgo: 2, hour: 20, minute: 45, amount: 680, category: 'Food', paymentMode: 'Card', note: 'Swiggy dinner with family' },
-    { daysAgo: 2, hour: 16, minute: 0, amount: 340, category: 'Health', paymentMode: 'UPI', note: 'Pharmacy vitamins & balm' },
     { daysAgo: 3, hour: 14, minute: 30, amount: 1299, category: 'Shopping', paymentMode: 'Card', note: 'Cotton kurta order' },
-    { daysAgo: 3, hour: 19, minute: 15, amount: 85, category: 'Travel', paymentMode: 'Cash', note: 'Evening auto ride' },
     { daysAgo: 4, hour: 10, minute: 0, amount: 999, category: 'Bills', paymentMode: 'Bank', note: 'Fiber WiFi monthly bill' },
-    { daysAgo: 4, hour: 21, minute: 10, amount: 450, category: 'Entertainment', paymentMode: 'UPI', note: 'PVR movie ticket' },
-    { daysAgo: 5, hour: 9, minute: 30, amount: 180, category: 'Food', paymentMode: 'UPI', note: 'Cold coffee & sandwich' },
-    { daysAgo: 6, hour: 17, minute: 45, amount: 750, category: 'Travel', paymentMode: 'Card', note: 'Petrol refill' },
-    { daysAgo: 6, hour: 12, minute: 15, amount: 310, category: 'Food', paymentMode: 'UPI', note: 'Paneer wrap & lassi' },
-    { daysAgo: 8, hour: 11, minute: 20, amount: 1850, category: 'Bills', paymentMode: 'Bank', note: 'Electricity bill' },
-    { daysAgo: 9, hour: 19, minute: 50, amount: 890, category: 'Food', paymentMode: 'Card', note: 'Weekly kirana groceries' },
-    { daysAgo: 10, hour: 15, minute: 40, amount: 499, category: 'Entertainment', paymentMode: 'Card', note: 'Streaming annual share' },
-    { daysAgo: 12, hour: 13, minute: 15, amount: 650, category: 'Health', paymentMode: 'UPI', note: 'Doctor consultation' },
-    { daysAgo: 14, hour: 18, minute: 10, amount: 1450, category: 'Shopping', paymentMode: 'Card', note: 'Running shoes discount' },
-    { daysAgo: 16, hour: 9, minute: 45, amount: 220, category: 'Food', paymentMode: 'Cash', note: 'Sunday masala dosa' },
-    { daysAgo: 18, hour: 12, minute: 30, amount: 540, category: 'Travel', paymentMode: 'UPI', note: 'Airport cab share' },
-    { daysAgo: 21, hour: 17, minute: 0, amount: 390, category: 'Other', paymentMode: 'Cash', note: 'House help tip & supplies' },
-    { daysAgo: 24, hour: 11, minute: 0, amount: 1120, category: 'Food', paymentMode: 'UPI', note: 'Monthly staples & dal' },
-    { daysAgo: 27, hour: 20, minute: 0, amount: 799, category: 'Bills', paymentMode: 'UPI', note: 'Mobile prepaid recharge' },
+    { daysAgo: 5, hour: 16, minute: 0, amount: 340, category: 'Health', paymentMode: 'UPI', note: 'Pharmacy vitamins & balm' },
+    { daysAgo: 6, hour: 21, minute: 10, amount: 450, category: 'Entertainment', paymentMode: 'UPI', note: 'PVR movie ticket' },
   ];
 
   return raw.map((item, index) => {
     const dateTime = toLocalDateTimeString(item.daysAgo, item.hour, item.minute);
+    const safeStamp = dateTime.replace(/[^a-zA-Z0-9_-]/g, '-');
     return {
-      id: `sample-${index}-${dateTime}`,
+      id: `sample-${index}-${safeStamp}`,
       amount: item.amount,
       category: item.category,
       paymentMode: item.paymentMode,
       dateTime,
       note: item.note,
       createdAt: new Date(dateTime).toISOString(),
+      isSample: true,
     };
   });
 }

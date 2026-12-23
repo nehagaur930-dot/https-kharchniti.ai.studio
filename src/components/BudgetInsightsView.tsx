@@ -3,8 +3,10 @@ import {
   Check,
   Database,
   Download,
+  LogOut,
   RefreshCw,
   Trash2,
+  User as UserIcon,
 } from 'lucide-react';
 import type { AiInsightsReport, Expense } from '../types';
 import { BUDGET_PRESETS } from '../constants';
@@ -29,6 +31,10 @@ interface BudgetInsightsViewProps {
   onToggleSampleData: () => void;
   onExportCsv: () => void;
   onClearAllData: () => void;
+  accountName: string;
+  accountContact: string;
+  accountPhotoUrl?: string | null;
+  onSignOut: () => void;
 }
 
 export function BudgetInsightsView({
@@ -43,6 +49,10 @@ export function BudgetInsightsView({
   onToggleSampleData,
   onExportCsv,
   onClearAllData,
+  accountName,
+  accountContact,
+  accountPhotoUrl,
+  onSignOut,
 }: BudgetInsightsViewProps) {
   const [budgetInput, setBudgetInput] = useState(String(monthlyBudget));
   const [budgetError, setBudgetError] = useState<string | null>(null);
@@ -373,7 +383,7 @@ export function BudgetInsightsView({
             Data Management
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            All expenses are saved automatically in this browser&apos;s local storage—no account required.
+            Your expenses and budget are saved privately to your account and stay synced across devices.
           </p>
         </div>
 
@@ -438,6 +448,42 @@ export function BudgetInsightsView({
               </div>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Account Card */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {accountPhotoUrl ? (
+              <img
+                src={accountPhotoUrl}
+                alt={accountName}
+                className="w-11 h-11 rounded-full object-cover shrink-0"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span className="w-11 h-11 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center shrink-0">
+                <UserIcon className="w-5 h-5" aria-hidden="true" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                {accountName}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {accountContact}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </section>
     </div>

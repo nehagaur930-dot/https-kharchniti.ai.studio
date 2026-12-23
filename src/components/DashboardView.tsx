@@ -623,7 +623,7 @@ export function DashboardView({
 
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400">
-                  {sampleActive ? 'Viewing sample data' : 'Saved locally'}
+                  {sampleActive ? 'Viewing sample data' : 'Synced to cloud'}
                 </span>
                 <button
                   type="button"

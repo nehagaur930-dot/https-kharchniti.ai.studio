@@ -1,0 +1,188 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Accept verified Google email accounts or verified SMS phone-number accounts
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true) ||
+        ('phone_number' in request.auth.token && request.auth.token.phone_number is string && request.auth.token.phone_number.size() >= 8)
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidDateTime(val) {
+      return val is string && val.size() == 16 && val.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, expectedUserId) {
+      return data.userId is string
+        && isValidId(data.userId)
+        && data.userId == expectedUserId
+        && data.userId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() <= 80
+        && data.monthlyBudget is number
+        && data.monthlyBudget >= 1
+        && data.monthlyBudget <= 100000000
+        && data.theme in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserContact(data, expectedUserId) {
+      return data.userId is string
+        && isValidId(data.userId)
+        && data.userId == expectedUserId
+        && data.userId == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 160
+        && data.phoneNumber is string
+        && data.phoneNumber.size() <= 24
+        && data.authProvider in ['google', 'password', 'phone']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, expectedUserId) {
+      return data.userId is string
+        && isValidId(data.userId)
+        && data.userId == expectedUserId
+        && data.userId == request.auth.uid
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 10000000
+        && data.category in ['Food', 'Travel', 'Shopping', 'Bills', 'Health', 'Entertainment', 'Other']
+        && data.paymentMode in ['UPI', 'Cash', 'Card', 'Bank']
+        && isValidDateTime(data.dateTime)
+        && data.note is string
+        && data.note.size() <= 120
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- /users/{userId} (Preferences & Monthly Budget) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && incoming().keys().hasAll(['userId', 'displayName', 'monthlyBudget', 'theme', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'monthlyBudget', 'theme', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: update budget
+          incoming().diff(existing()).affectedKeys().hasOnly(['monthlyBudget', 'updatedAt']) ||
+          // Action: update theme
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt']) ||
+          // Action: update display name / profile
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) ||
+          // Action: combined preference save
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'monthlyBudget', 'theme', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // --- /users/{userId}/private/{docId} (Isolated PII: email, phoneNumber) ---
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'contact' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'contact'
+          && request.auth.uid == userId
+          && incoming().keys().hasAll(['userId', 'email', 'phoneNumber', 'authProvider', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['userId', 'email', 'phoneNumber', 'authProvider', 'createdAt', 'updatedAt'])
+          && isValidUserContact(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'contact'
+          && isValidUserContact(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phoneNumber', 'authProvider', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // --- /users/{userId}/expenses/{expenseId} (Daily Expense Subcollection) ---
+      match /expenses/{expenseId} {
+        allow get: if isValidId(userId) && isValidId(expenseId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && request.auth.uid == userId
+          && incoming().keys().hasAll(['userId', 'amount', 'category', 'paymentMode', 'dateTime', 'note', 'isSample', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['userId', 'amount', 'category', 'paymentMode', 'dateTime', 'note', 'isSample', 'createdAt', 'updatedAt'])
+          && isValidExpense(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/users/$(userId)) ||
+            existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isValidExpense(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'category', 'paymentMode', 'dateTime', 'note', 'isSample', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

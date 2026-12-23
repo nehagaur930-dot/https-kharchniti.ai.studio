@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account preferences and monthly budget setting for KharchNiti.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown inside the app.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "monthlyBudget": {
+          "type": "number",
+          "description": "Monthly spending budget limit in INR."
+        },
+        "theme": {
+          "type": "string",
+          "description": "Preferred UI color theme.",
+          "enum": ["light", "dark"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["userId", "displayName", "monthlyBudget", "theme", "createdAt", "updatedAt"]
+    },
+    "UserContactPII": {
+      "title": "UserContactPII",
+      "description": "Strictly isolated personally identifiable contact information for the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email address, or empty string for phone-only login.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Verified E.164 mobile number, or empty string for email/Google login.",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "authProvider": {
+          "type": "string",
+          "description": "Primary authentication provider used to create the account.",
+          "enum": ["google", "password", "phone"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the contact record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the contact record was last updated."
+        }
+      },
+      "required": ["userId", "email", "phoneNumber", "authProvider", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Single daily expense entry belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive expense amount in INR (greater than 0 and up to 10,000,000)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Expense category.",
+          "enum": ["Food", "Travel", "Shopping", "Bills", "Health", "Entertainment", "Other"]
+        },
+        "paymentMode": {
+          "type": "string",
+          "description": "Mode of payment used for the expense.",
+          "enum": ["UPI", "Cash", "Card", "Bank"]
+        },
+        "dateTime": {
+          "type": "string",
+          "description": "Local ISO datetime formatted as YYYY-MM-DDTHH:mm.",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short description of the expense.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Whether this record was created via the sample data button."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the expense was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the expense was last updated."
+        }
+      },
+      "required": ["userId", "amount", "category", "paymentMode", "dateTime", "note", "isSample", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user private profile preferences and monthly budget setting."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserContactPII" },
+      "description": "Isolated PII subcollection (docId: 'contact') readable and writable only by the owning user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Per-user daily expenses subcollection with owner-only access and strict field validation."
+    }
+  }
+}

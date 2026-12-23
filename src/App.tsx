@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import {
   Database,
   LayoutDashboard,
   ListOrdered,
+  Loader2,
+  LogOut,
   Moon,
   PieChart,
   Plus,
   PlusCircle,
   Sun,
+  UploadCloud,
+  User as UserIcon,
 } from 'lucide-react';
 import type {
   AiInsightsReport,
@@ -24,14 +30,25 @@ import {
   loadBudget,
   loadExpenses,
   loadInsights,
-  loadSampleActive,
   loadTheme,
   saveBudget,
   saveExpenses,
   saveInsights,
-  saveSampleActive,
   saveTheme,
 } from './utils/storage';
+import { auth } from './lib/firebase';
+import {
+  createCloudExpense,
+  deleteCloudExpense,
+  deleteCloudExpensesBatch,
+  ensureUserProfile,
+  saveCloudExpensesBatch,
+  subscribeToUserExpenses,
+  updateCloudExpense,
+  updateUserPreferences,
+} from './lib/cloudStore';
+import { LoginView } from './components/LoginView';
+import { VerifyEmailView } from './components/VerifyEmailView';
 import { DashboardView } from './components/DashboardView';
 import { QuickAddView } from './components/QuickAddView';
 import { HistoryView } from './components/HistoryView';
@@ -68,11 +85,19 @@ function createExpenseId(): string {
 }
 
 export default function App() {
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [userVerified, setUserVerified] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
+  const [accountName, setAccountName] = useState('');
+  const [cloudError, setCloudError] = useState<Error | null>(null);
+
   const [view, setView] = useState<AppView>('dashboard');
-  const [expenses, setExpenses] = useState<Expense[]>(() => loadExpenses());
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [monthlyBudget, setMonthlyBudget] = useState<number>(() => loadBudget());
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadTheme());
-  const [sampleActive, setSampleActive] = useState<boolean>(() => loadSampleActive());
+  const [localMigrationItems, setLocalMigrationItems] = useState<Expense[]>([]);
+  const [importingLocal, setImportingLocal] = useState(false);
 
   const [insightsReport, setInsightsReport] = useState<AiInsightsReport | null>(() => loadInsights());
   const [insightsLoading, setInsightsLoading] = useState(false);
@@ -86,6 +111,12 @@ export default function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  const sampleActive = expenses.some((item) => item.isSample || item.id.startsWith('sample-'));
+
+  if (cloudError) {
+    throw cloudError;
+  }
+
   const showToast = useCallback((next: Omit<ToastMessage, 'id'>) => {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
@@ -97,17 +128,77 @@ export default function App() {
     }, next.onUndo ? 5500 : 3200);
   }, []);
 
+  // Auth listener
   useEffect(() => {
-    saveExpenses(expenses);
-  }, [expenses]);
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setUserVerified(Boolean(nextUser && (nextUser.emailVerified || nextUser.phoneNumber)));
+      setAuthReady(true);
+      if (!nextUser) {
+        setProfileReady(false);
+        setExpenses([]);
+        setAccountName('');
+        setLocalMigrationItems([]);
+        setInsightsReport(null);
+      }
+    });
+    return unsubscribe;
+  }, []);
 
+  // Load/create user profile and check for pre-login local expenses
   useEffect(() => {
-    saveBudget(monthlyBudget);
-  }, [monthlyBudget]);
+    if (!authReady || !user || !userVerified) return;
+    let cancelled = false;
 
+    setProfileReady(false);
+
+    (async () => {
+      try {
+        const profile = await ensureUserProfile(user, {
+          monthlyBudget: loadBudget(),
+          theme: loadTheme(),
+        });
+        if (cancelled) return;
+        setAccountName(profile.displayName);
+        setMonthlyBudget(profile.monthlyBudget);
+        setTheme(profile.theme);
+        saveBudget(profile.monthlyBudget);
+        saveTheme(profile.theme);
+
+        // Offer one-time import if user previously stored local expenses before login
+        const legacyLocal = loadExpenses();
+        if (legacyLocal.length > 0) {
+          setLocalMigrationItems(legacyLocal);
+        } else {
+          setLocalMigrationItems([]);
+        }
+        setProfileReady(true);
+      } catch (err) {
+        if (!cancelled) {
+          setCloudError(err instanceof Error ? err : new Error(String(err)));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user, userVerified]);
+
+  // Live Firestore expense subscription scoped to the authenticated user
   useEffect(() => {
-    saveSampleActive(sampleActive);
-  }, [sampleActive]);
+    if (!authReady || !user || !userVerified || !profileReady) return;
+    const unsubscribe = subscribeToUserExpenses(
+      user.uid,
+      (cloudExpenses) => {
+        setExpenses(cloudExpenses);
+      },
+      (err) => {
+        setCloudError(err);
+      },
+    );
+    return unsubscribe;
+  }, [authReady, user, userVerified, profileReady]);
 
   useEffect(() => {
     saveInsights(insightsReport);
@@ -136,23 +227,79 @@ export default function App() {
   }, []);
 
   const handleToggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      if (user && profileReady) {
+        void updateUserPreferences(user.uid, { theme: next }).catch((err) => {
+          console.error(err);
+        });
+      }
+      return next;
+    });
+  }, [user, profileReady]);
+
+  const handleUpdateBudget = useCallback(
+    (amount: number) => {
+      setMonthlyBudget(amount);
+      saveBudget(amount);
+      if (user && profileReady) {
+        void updateUserPreferences(user.uid, { monthlyBudget: amount }).catch((err) => {
+          showToast({ message: 'Could not sync budget right now. Please try again.', variant: 'error' });
+          console.error(err);
+        });
+      }
+    },
+    [user, profileReady, showToast],
+  );
+
+  const handleImportLocalExpenses = useCallback(async () => {
+    if (!user || localMigrationItems.length === 0) return;
+    setImportingLocal(true);
+    try {
+      await saveCloudExpensesBatch(user.uid, localMigrationItems);
+      saveExpenses([]);
+      setLocalMigrationItems([]);
+      showToast({
+        message: `Imported ${localMigrationItems.length} saved expenses to your account`,
+        variant: 'success',
+      });
+    } catch (err) {
+      setCloudError(err instanceof Error ? err : new Error(String(err)));
+    } finally {
+      setImportingLocal(false);
+    }
+  }, [user, localMigrationItems, showToast]);
+
+  const handleDismissLocalImport = useCallback(() => {
+    saveExpenses([]);
+    setLocalMigrationItems([]);
   }, []);
 
   const handleSaveExpense = useCallback(
     (data: Omit<Expense, 'id' | 'createdAt'>, existingId?: string) => {
+      if (!user) return;
+
       if (existingId) {
         setExpenses((prev) =>
           prev.map((item) => (item.id === existingId ? { ...item, ...data } : item)),
         );
+        void updateCloudExpense(user.uid, existingId, data).catch((err) => {
+          showToast({ message: 'Could not update expense in cloud.', variant: 'error' });
+          console.error(err);
+        });
         showToast({ message: `Updated ${formatINR(data.amount)} expense`, variant: 'success' });
       } else {
         const created: Expense = {
           ...data,
           id: createExpenseId(),
           createdAt: new Date().toISOString(),
+          isSample: false,
         };
         setExpenses((prev) => [created, ...prev]);
+        void createCloudExpense(user.uid, created).catch((err) => {
+          showToast({ message: 'Could not save expense to cloud.', variant: 'error' });
+          console.error(err);
+        });
         showToast({
           message: `Added ${formatINR(created.amount)} for ${created.note || created.category}`,
           variant: 'success',
@@ -161,7 +308,7 @@ export default function App() {
       setEditingExpense(null);
       setDraftForForm(null);
     },
-    [showToast],
+    [user, showToast],
   );
 
   const handleQuickSaveDraft = useCallback(
@@ -192,16 +339,25 @@ export default function App() {
 
   const handleDeleteExpense = useCallback(
     (expense: Expense) => {
+      if (!user) return;
+      const uid = user.uid;
       setExpenses((prev) => prev.filter((item) => item.id !== expense.id));
+      void deleteCloudExpense(uid, expense.id).catch((err) => {
+        showToast({ message: 'Could not delete expense from cloud.', variant: 'error' });
+        console.error(err);
+      });
       showToast({
         message: `Deleted ${formatINR(expense.amount)} (${expense.note || expense.category})`,
         undoLabel: 'Undo',
         onUndo: () => {
           setExpenses((prev) => [expense, ...prev]);
+          void createCloudExpense(uid, expense).catch((err) => {
+            console.error(err);
+          });
         },
       });
     },
-    [showToast],
+    [user, showToast],
   );
 
   const handleOpenAddModal = useCallback(() => {
@@ -217,29 +373,46 @@ export default function App() {
   }, []);
 
   const handleToggleSampleData = useCallback(() => {
+    if (!user) return;
+    const uid = user.uid;
+
     if (sampleActive) {
-      setExpenses((prev) => prev.filter((item) => !item.id.startsWith('sample-')));
-      setSampleActive(false);
+      const sampleIds = expenses
+        .filter((item) => item.isSample || item.id.startsWith('sample-'))
+        .map((item) => item.id);
+      setExpenses((prev) => prev.filter((item) => !(item.isSample || item.id.startsWith('sample-'))));
       setInsightsReport(null);
+      void deleteCloudExpensesBatch(uid, sampleIds).catch((err) => {
+        showToast({ message: 'Could not remove sample data.', variant: 'error' });
+        console.error(err);
+      });
       showToast({ message: 'Removed sample data' });
     } else {
       const sample = generateSampleExpenses();
       setExpenses((prev) => {
-        const nonSample = prev.filter((item) => !item.id.startsWith('sample-'));
+        const nonSample = prev.filter((item) => !(item.isSample || item.id.startsWith('sample-')));
         return [...sample, ...nonSample];
       });
-      setSampleActive(true);
+      void saveCloudExpensesBatch(uid, sample).catch((err) => {
+        showToast({ message: 'Could not load sample data.', variant: 'error' });
+        console.error(err);
+      });
       showToast({ message: `Loaded ${sample.length} sample expenses`, variant: 'success' });
     }
-  }, [sampleActive, showToast]);
+  }, [user, sampleActive, expenses, showToast]);
 
   const handleClearAllData = useCallback(() => {
+    if (!user) return;
+    const ids = expenses.map((e) => e.id);
     setExpenses([]);
-    setSampleActive(false);
     setInsightsReport(null);
     setInsightsError(null);
+    void deleteCloudExpensesBatch(user.uid, ids).catch((err) => {
+      showToast({ message: 'Could not clear all cloud data.', variant: 'error' });
+      console.error(err);
+    });
     showToast({ message: 'All expense data cleared' });
-  }, [showToast]);
+  }, [user, expenses, showToast]);
 
   const handleExportCsv = useCallback(() => {
     if (expenses.length === 0) {
@@ -249,6 +422,16 @@ export default function App() {
     exportExpensesToCSV(expenses);
     showToast({ message: `Exported ${expenses.length} expenses as CSV`, variant: 'success' });
   }, [expenses, showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOut(auth);
+      setView('dashboard');
+      setModalOpen(false);
+    } catch {
+      showToast({ message: 'Could not sign out right now. Please try again.', variant: 'error' });
+    }
+  }, [showToast]);
 
   const handleGenerateInsights = useCallback(async () => {
     if (expenses.length === 0) {
@@ -284,6 +467,41 @@ export default function App() {
       setInsightsLoading(false);
     }
   }, [expenses, monthlyBudget, showToast]);
+
+  // Initial auth loading gate
+  if (!authReady || (user && userVerified && !profileReady)) {
+    return (
+      <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center gap-3 p-6">
+        <img src="/icon.svg" alt="KharchNiti logo" className="w-12 h-12 rounded-2xl" />
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400">
+          <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+          <span>Loading your account...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Signed-out Login Page
+  if (!user) {
+    return <LoginView theme={theme} onToggleTheme={handleToggleTheme} />;
+  }
+
+  // Email verification gate for newly registered Email/Password accounts
+  if (!userVerified) {
+    return (
+      <VerifyEmailView
+        user={user}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onVerified={() => setUserVerified(true)}
+        onSignOut={() => void handleSignOut()}
+      />
+    );
+  }
+
+  const displayAccountName =
+    accountName || user.displayName || user.email?.split('@')[0] || user.phoneNumber || 'KharchNiti User';
+  const accountContact = user.email || user.phoneNumber || 'Signed in';
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-x-clip">
@@ -322,7 +540,7 @@ export default function App() {
           })}
         </nav>
 
-        <div className="px-3 py-4 border-t border-slate-100 dark:border-slate-800 space-y-1">
+        <div className="px-3 py-3 border-t border-slate-100 dark:border-slate-800 space-y-1">
           <PWAInstallButton variant="sidebar" />
           <button
             type="button"
@@ -349,6 +567,40 @@ export default function App() {
               </>
             )}
           </button>
+
+          <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 px-2">
+            <div className="flex items-center gap-2.5 py-1.5 min-w-0">
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={displayAccountName}
+                  className="w-8 h-8 rounded-full object-cover shrink-0"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center shrink-0">
+                  <UserIcon className="w-4 h-4" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  {displayAccountName}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {accountContact}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                aria-label="Sign out"
+                title="Sign out"
+                className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -358,45 +610,79 @@ export default function App() {
         {/* Top Header */}
         <header className="sticky top-0 z-20 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
           <div className="h-14 md:h-16 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <img
-              src="/icon.svg"
-              alt="KharchNiti logo"
-              className="w-7 h-7 rounded-lg md:hidden shrink-0"
-            />
-            <h1 className="text-base md:text-lg font-bold md:font-semibold tracking-tight text-slate-900 dark:text-slate-100 truncate">
-              <span className="md:hidden">KharchNiti</span>
-              <span className="hidden md:inline">{PAGE_TITLES[view]}</span>
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="md:hidden">
-              <PWAInstallButton variant="header" />
+            <div className="flex items-center gap-2 min-w-0">
+              <img
+                src="/icon.svg"
+                alt="KharchNiti logo"
+                className="w-7 h-7 rounded-lg md:hidden shrink-0"
+              />
+              <h1 className="text-base md:text-lg font-bold md:font-semibold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+                <span className="md:hidden">KharchNiti</span>
+                <span className="hidden md:inline">{PAGE_TITLES[view]}</span>
+              </h1>
             </div>
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="md:hidden min-h-[38px] min-w-[38px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
-            </button>
 
-            <button
-              type="button"
-              onClick={handleOpenAddModal}
-              className="hidden md:inline-flex min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Expense</span>
-            </button>
-          </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="md:hidden">
+                <PWAInstallButton variant="header" />
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="md:hidden min-h-[38px] min-w-[38px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenAddModal}
+                className="hidden md:inline-flex min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Expense</span>
+              </button>
+            </div>
           </div>
         </header>
 
         {/* Active View Content */}
-        <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-6xl w-full mx-auto">
+        <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-6xl w-full mx-auto space-y-4">
+          {localMigrationItems.length > 0 && (
+            <section className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <UploadCloud className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                    Found {localMigrationItems.length} saved local {localMigrationItems.length === 1 ? 'expense' : 'expenses'}
+                  </p>
+                  <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80 mt-0.5">
+                    Move them into your account so they stay synced on every device.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={importingLocal}
+                  onClick={() => void handleImportLocalExpenses()}
+                  className="flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-55 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  {importingLocal ? 'Importing...' : 'Import to Account'}
+                </button>
+                <button
+                  type="button"
+                  disabled={importingLocal}
+                  onClick={handleDismissLocalImport}
+                  className="flex-1 sm:flex-initial min-h-[38px] px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700 text-xs font-medium text-emerald-800 dark:text-emerald-200 whitespace-nowrap cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </section>
+          )}
+
           {view === 'dashboard' && (
             <DashboardView
               expenses={expenses}
@@ -443,7 +729,7 @@ export default function App() {
             <BudgetInsightsView
               expenses={expenses}
               monthlyBudget={monthlyBudget}
-              onUpdateBudget={setMonthlyBudget}
+              onUpdateBudget={handleUpdateBudget}
               insightsReport={insightsReport}
               insightsLoading={insightsLoading}
               insightsError={insightsError}
@@ -452,6 +738,10 @@ export default function App() {
               onToggleSampleData={handleToggleSampleData}
               onExportCsv={handleExportCsv}
               onClearAllData={handleClearAllData}
+              accountName={displayAccountName}
+              accountContact={accountContact}
+              accountPhotoUrl={user.photoURL}
+              onSignOut={() => void handleSignOut()}
             />
           )}
         </main>
