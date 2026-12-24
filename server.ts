@@ -4,6 +4,8 @@ import type { Request, Response } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { Readable } from 'node:stream';
+import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web';
 import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -88,6 +90,29 @@ async function runWithRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T>
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+const ALLOWED_API_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+  'https://https-kharchniti-ai-studio.onrender.com',
+  'https://kharchaniti.ai.studio',
+]);
+
+app.use('/api', (req: Request, res: Response, next) => {
+  const origin = req.get('origin');
+  if (origin && ALLOWED_API_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 
 /**
  * POST /api/ai/parse-expense
@@ -391,7 +416,37 @@ app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
   res.sendFile(filePath, { dotfiles: 'allow' });
 });
 
-app.get('/download/kharchniti.apk', (_req: Request, res: Response) => {
+const STANDALONE_APK_RELEASE_URL =
+  'https://github.com/nehagaur930-dot/https-kharchniti.ai.studio/releases/download/standalone-apk/KharchNiti.apk';
+
+app.get('/download/kharchniti.apk', async (_req: Request, res: Response) => {
+  // Try streaming the latest standalone (no-Chrome) APK from GitHub Releases directly
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const upstream = await fetch(STANDALONE_APK_RELEASE_URL, {
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: { 'User-Agent': 'KharchNiti-Server/1.0' },
+      });
+      const ct = upstream.headers.get('content-type') || '';
+      if (upstream.ok && upstream.body && !ct.includes('text/html')) {
+        res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+        res.setHeader('Content-Disposition', 'attachment; filename="KharchNiti.apk"');
+        res.setHeader('Cache-Control', 'no-cache');
+        const len = upstream.headers.get('content-length');
+        if (len) res.setHeader('Content-Length', len);
+        Readable.fromWeb(upstream.body as unknown as NodeWebReadableStream).pipe(res);
+        return;
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  } catch {
+    // Fall back to local bundled APK if release has not been built yet
+  }
+
   const candidates = [
     path.resolve(__dirname, 'dist', 'KharchNiti.apk'),
     path.resolve(__dirname, 'public', 'KharchNiti.apk'),

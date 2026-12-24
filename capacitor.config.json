@@ -1,0 +1,15 @@
+{
+  "appId": "com.sachin.kharchniti",
+  "appName": "KharchNiti",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "backgroundColor": "#059669",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

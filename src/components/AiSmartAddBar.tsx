@@ -4,6 +4,7 @@ import type { ParsedExpenseDraft } from '../types';
 import { SMART_ADD_EXAMPLES } from '../constants';
 import { formatCurrentLocalDateTime, formatDisplayDate, formatDisplayTime, formatINR } from '../utils/storage';
 import { CategoryIcon } from './CategoryIcon';
+import { getApiUrl } from '../utils/api';
 
 interface AiSmartAddBarProps {
   onQuickSave: (draft: ParsedExpenseDraft) => void;
@@ -33,7 +34,7 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
     setDraft(null);
 
     try {
-      const response = await fetch('/api/ai/parse-expense', {
+      const response = await fetch(getApiUrl('/api/ai/parse-expense'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

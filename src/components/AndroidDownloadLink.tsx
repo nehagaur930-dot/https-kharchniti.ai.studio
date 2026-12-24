@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
+import { isNativeApp } from '../utils/api';
 
 export const ANDROID_APK_URL = '/download/kharchniti.apk';
 
@@ -13,6 +14,7 @@ export function AndroidDownloadLink({ variant = 'card' }: AndroidDownloadLinkPro
   useEffect(() => {
     try {
       const isStandalone =
+        isNativeApp() ||
         window.matchMedia('(display-mode: standalone)').matches ||
         (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
         document.referrer.startsWith('android-app://');

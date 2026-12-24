@@ -39,6 +39,7 @@ import {
   saveUserCache,
 } from './utils/storage';
 import { auth } from './lib/firebase';
+import { getApiUrl } from './utils/api';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   createCloudExpense,
@@ -489,7 +490,7 @@ export default function App() {
     setInsightsLoading(true);
     try {
       const payload = buildInsightsPayload(expenses, monthlyBudget);
-      const response = await fetch('/api/ai/insights', {
+      const response = await fetch(getApiUrl('/api/ai/insights'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
