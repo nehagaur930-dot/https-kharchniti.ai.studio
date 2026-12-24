@@ -85,7 +85,16 @@ export function DashboardView({
     [expenses],
   );
 
-  const currentMonthLabel = new Date().toLocaleDateString('en-IN', {
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const todayLabel = now.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  });
+  const currentMonthLabel = now.toLocaleDateString('en-IN', {
     month: 'long',
     year: 'numeric',
   });
@@ -94,11 +103,25 @@ export function DashboardView({
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Subtle fintech greeting header */}
+      <div className="flex items-baseline justify-between gap-2 px-0.5">
+        <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
+          {greeting}
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          {todayLabel}
+        </p>
+      </div>
+
       {/* Top Summary: Mobile-first compact Hero Budget Card + 2-up stats */}
       <section aria-label="Spending summary" className="space-y-3 sm:space-y-4">
         {/* Mobile Hero Card (< sm) */}
-        <div className="sm:hidden bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-800 rounded-2xl p-5 text-white shadow-sm space-y-4">
-          <div className="flex items-start justify-between gap-2">
+        <div className="sm:hidden relative overflow-hidden bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-800 rounded-2xl p-5 text-white shadow-sm space-y-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-white/10"
+          />
+          <div className="relative flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-emerald-100/90">
                 {currentMonthLabel} Spending

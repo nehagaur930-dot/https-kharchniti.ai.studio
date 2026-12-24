@@ -887,20 +887,26 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectView(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition-colors cursor-pointer ${
                   active
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                {active && (
-                  <span
-                    className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
-                    aria-hidden="true"
-                  />
-                )}
-                <Icon className="w-5 h-5" aria-hidden="true" />
-                <span className="text-[11px] font-medium leading-none">{item.shortLabel}</span>
+                <span
+                  className={`inline-flex items-center justify-center w-12 h-7 rounded-full transition-colors ${
+                    active ? 'bg-emerald-50 dark:bg-emerald-950/70' : ''
+                  }`}
+                >
+                  <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
+                </span>
+                <span
+                  className={`text-[10px] leading-none ${
+                    active ? 'font-semibold' : 'font-medium'
+                  }`}
+                >
+                  {item.shortLabel}
+                </span>
               </button>
             );
           })}

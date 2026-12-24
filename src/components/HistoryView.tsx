@@ -136,11 +136,11 @@ export function HistoryView({
           aria-label="Filtered history summary"
           className="grid grid-cols-3 gap-2.5 sm:gap-4"
         >
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="bg-gradient-to-br from-emerald-700 to-teal-800 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4 text-white shadow-xs">
+            <p className="text-[11px] sm:text-xs font-medium text-emerald-100/90">
               Total
             </p>
-            <p className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 truncate">
+            <p className="text-base sm:text-xl font-bold text-white tabular-nums mt-0.5 truncate">
               {formatINR(filteredTotal)}
             </p>
           </div>

@@ -417,7 +417,7 @@ app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
 });
 
 const STANDALONE_APK_RELEASE_URL =
-  'https://github.com/nehagaur930-dot/https-kharchniti.ai.studio/releases/download/standalone-apk/KharchNiti.apk';
+  'https://github.com/nehagaur930-dot/https-kharchniti.ai.studio/releases/latest/download/KharchNiti.apk';
 
 app.get('/download/kharchniti.apk', async (_req: Request, res: Response) => {
   // Try streaming the latest standalone (no-Chrome) APK from GitHub Releases directly

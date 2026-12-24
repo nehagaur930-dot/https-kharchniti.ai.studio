@@ -157,8 +157,8 @@ jobs:
       - name: Publish standalone APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: standalone-apk
-          name: KharchNiti Android App (No Chrome)
+          tag_name: apk-v${{ github.run_number }}
+          name: KharchNiti Android App (No Chrome) v${{ github.run_number }}
           body: Direct installable KharchNiti standalone Android APK. No Chrome, no Running in Chrome popup, works smoothly offline.
           files: KharchNiti.apk
           make_latest: "true"
