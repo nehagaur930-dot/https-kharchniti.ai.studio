@@ -14,6 +14,7 @@ import {
   getBudgetHealth,
   getCategoryBreakdown,
   getDashboardMetrics,
+  getPaymentBreakdown,
 } from '../utils/analytics';
 import { formatINR } from '../utils/storage';
 import { CategoryIcon } from './CategoryIcon';
@@ -71,9 +72,17 @@ export function BudgetInsightsView({
     () => getBudgetHealth(metrics.usedPercent),
     [metrics.usedPercent],
   );
-  const categoryBreakdown = useMemo(
-    () => getCategoryBreakdown(metrics.monthExpenses.length > 0 ? metrics.monthExpenses : expenses),
+  const scopedExpenses = useMemo(
+    () => (metrics.monthExpenses.length > 0 ? metrics.monthExpenses : expenses),
     [metrics.monthExpenses, expenses],
+  );
+  const categoryBreakdown = useMemo(
+    () => getCategoryBreakdown(scopedExpenses),
+    [scopedExpenses],
+  );
+  const paymentBreakdown = useMemo(
+    () => getPaymentBreakdown(scopedExpenses),
+    [scopedExpenses],
   );
 
   function handleSaveBudget(e: React.FormEvent) {
@@ -181,41 +190,45 @@ export function BudgetInsightsView({
             </div>
           </div>
 
-          <div className="lg:w-80 space-y-3 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-6">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="lg:w-80 rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-800 p-5 text-white space-y-3.5 shadow-xs">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-medium text-emerald-100/90">
                 Current Status
               </span>
-              <span className={`text-xs font-semibold ${budgetHealth.textClass}`}>
+              <span className="text-xs font-semibold text-white tabular-nums">
                 {budgetHealth.label} · {Math.round(metrics.usedPercent)}%
               </span>
             </div>
             <div
-              className="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
+              className="h-2.5 w-full bg-black/20 rounded-full overflow-hidden"
               role="progressbar"
               aria-valuenow={Math.round(metrics.usedPercent)}
               aria-valuemin={0}
               aria-valuemax={100}
             >
               <div
-                className={`h-full rounded-full transition-all duration-300 ${budgetHealth.barClass}`}
+                className={`h-full rounded-full transition-all duration-300 ${
+                  metrics.usedPercent >= 90
+                    ? 'bg-rose-400'
+                    : metrics.usedPercent >= 70
+                      ? 'bg-amber-300'
+                      : 'bg-white'
+                }`}
                 style={{ width: `${clampedProgress}%` }}
               />
             </div>
             <dl className="space-y-2 pt-1 text-xs">
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Spent this month</dt>
-                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                <dt className="text-emerald-100/80">Spent this month</dt>
+                <dd className="font-semibold text-white tabular-nums">
                   {formatINR(metrics.monthTotal)}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Remaining</dt>
+                <dt className="text-emerald-100/80">Remaining</dt>
                 <dd
                   className={`font-semibold tabular-nums ${
-                    metrics.remainingBudget < 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-900 dark:text-slate-100'
+                    metrics.remainingBudget < 0 ? 'text-rose-200' : 'text-white'
                   }`}
                 >
                   {metrics.remainingBudget < 0
@@ -224,14 +237,14 @@ export function BudgetInsightsView({
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Daily average</dt>
-                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                <dt className="text-emerald-100/80">Daily average</dt>
+                <dd className="font-semibold text-white tabular-nums">
                   {formatINR(metrics.dailyAverage)}/day
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500 dark:text-slate-400">Safe daily limit</dt>
-                <dd className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                <dt className="text-emerald-100/80">Safe daily limit</dt>
+                <dd className="font-semibold text-white tabular-nums">
                   {formatINR(metrics.safeDailyLimit)}/day
                 </dd>
               </div>
@@ -333,47 +346,85 @@ export function BudgetInsightsView({
         )}
       </section>
 
-      {/* Category Share Breakdown Table */}
-      {categoryBreakdown.length > 0 && (
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">
-            Category Share
-          </h2>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {categoryBreakdown.map((slice) => (
-              <div key={slice.category} className="py-3 flex items-center gap-3">
-                <CategoryIcon category={slice.category} size="sm" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                    <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                      {slice.category}
-                      <span className="hidden sm:inline text-xs font-normal text-slate-400 dark:text-slate-500 ml-2 tabular-nums">
-                        {slice.count} {slice.count === 1 ? 'entry' : 'entries'}
-                      </span>
-                    </span>
-                    <div className="flex items-baseline gap-2.5 text-xs tabular-nums shrink-0">
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {Math.round(slice.percentage)}%
-                      </span>
-                      <span className="font-semibold text-slate-900 dark:text-slate-100 min-w-[64px] text-right">
-                        {formatINR(slice.total)}
-                      </span>
+      {/* Category & Payment Mode Breakdown Grid */}
+      {(categoryBreakdown.length > 0 || paymentBreakdown.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          {categoryBreakdown.length > 0 && (
+            <section className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">
+                Category Share
+              </h2>
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {categoryBreakdown.map((slice) => (
+                  <div key={slice.category} className="py-3 flex items-center gap-3">
+                    <CategoryIcon category={slice.category} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                        <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                          {slice.category}
+                          <span className="hidden sm:inline text-xs font-normal text-slate-400 dark:text-slate-500 ml-2 tabular-nums">
+                            {slice.count} {slice.count === 1 ? 'entry' : 'entries'}
+                          </span>
+                        </span>
+                        <div className="flex items-baseline gap-2.5 text-xs tabular-nums shrink-0">
+                          <span className="text-slate-500 dark:text-slate-400">
+                            {Math.round(slice.percentage)}%
+                          </span>
+                          <span className="font-semibold text-slate-900 dark:text-slate-100 min-w-[64px] text-right">
+                            {formatINR(slice.total)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.min(100, slice.percentage)}%`,
+                            backgroundColor: slice.color,
+                          }}
+                        />
+                      </div>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${Math.min(100, slice.percentage)}%`,
-                        backgroundColor: slice.color,
-                      }}
-                    />
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
+          )}
+
+          {paymentBreakdown.length > 0 && (
+            <section className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-4">
+                Payment Modes
+              </h2>
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {paymentBreakdown.map((item) => (
+                  <div key={item.mode} className="py-3.5 first:pt-1 last:pb-1 space-y-2">
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="font-medium text-slate-900 dark:text-slate-100">
+                        {item.mode}
+                        <span className="text-xs font-normal text-slate-400 dark:text-slate-500 ml-1.5 tabular-nums">
+                          {item.count} {item.count === 1 ? 'txn' : 'txns'}
+                        </span>
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                        {formatINR(item.total)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                        style={{ width: `${Math.min(100, item.percentage)}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 tabular-nums">
+                      {Math.round(item.percentage)}% of total spending
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       {/* Data & Preferences */}
@@ -484,6 +535,15 @@ export function BudgetInsightsView({
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
           </button>
+        </div>
+        <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
+          <span>KharchNiti · Made by Sachin Gaud</span>
+          <a
+            href="/privacy.html"
+            className="font-medium text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap"
+          >
+            Privacy Policy
+          </a>
         </div>
       </section>
     </div>

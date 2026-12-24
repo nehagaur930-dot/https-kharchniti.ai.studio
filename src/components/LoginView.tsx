@@ -73,6 +73,10 @@ export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
   async function handleGoogleLogin() {
     setError(null);
     setInfoMessage(null);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('Internet is off. Please turn on Mobile Data or Wi-Fi to sign in.');
+      return;
+    }
     setGoogleLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
@@ -95,6 +99,10 @@ export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
     }
     if (password.length < 6) {
       setError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('Internet is off. Please turn on Mobile Data or Wi-Fi to continue.');
       return;
     }
 
@@ -132,6 +140,10 @@ export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
     const cleanEmail = email.trim();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError('Enter your email address above first, then tap Forgot password.');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('Internet is off. Please turn on Mobile Data or Wi-Fi to reset your password.');
       return;
     }
 

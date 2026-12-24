@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, Plus, RefreshCw, Database } from 'lucide-react';
+import { ArrowRight, ListOrdered, PieChart as PieChartIcon, Plus, RefreshCw, Database } from 'lucide-react';
 import type { AiInsightsReport, Expense, ParsedExpenseDraft } from '../types';
 import {
   getBudgetHealth,
@@ -168,6 +168,34 @@ export function DashboardView({
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Mobile Quick Action Row (< sm) */}
+        <div className="sm:hidden grid grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenAddModal}
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 active:scale-[0.97] transition-transform cursor-pointer"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Add</span>
+          </button>
+          <button
+            type="button"
+            onClick={onNavigateHistory}
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
+          >
+            <ListOrdered className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <span>History</span>
+          </button>
+          <button
+            type="button"
+            onClick={onNavigateBudget}
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
+          >
+            <PieChartIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <span>Budget</span>
+          </button>
         </div>
 
         {/* Desktop 3-Column Summary Cards (>= sm) */}
@@ -549,7 +577,7 @@ export function DashboardView({
                     key={exp.id}
                     type="button"
                     onClick={() => onEditExpense(exp)}
-                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl transition-colors cursor-pointer"
+                    className="w-full px-2 -mx-2 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100/80 dark:active:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <CategoryIcon category={exp.category} size="sm" />
@@ -627,7 +655,7 @@ export function DashboardView({
 
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400">
-                  {sampleActive ? 'Viewing sample data' : 'Synced to cloud'}
+                  {sampleActive ? 'Viewing sample data' : 'Personal summary'}
                 </span>
                 <button
                   type="button"

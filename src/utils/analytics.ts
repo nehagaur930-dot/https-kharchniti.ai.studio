@@ -12,6 +12,13 @@ export interface CategorySlice {
   color: string;
 }
 
+export interface PaymentSlice {
+  mode: PaymentMode;
+  total: number;
+  count: number;
+  percentage: number;
+}
+
 export interface DailyPoint {
   dateKey: string;
   label: string;
@@ -121,6 +128,35 @@ export function getCategoryBreakdown(expenses: Expense[]): CategorySlice[] {
       count: entry.count,
       percentage: grandTotal > 0 ? (entry.total / grandTotal) * 100 : 0,
       color: CATEGORY_CONFIG[category].color,
+    };
+  })
+    .filter((slice) => slice.total > 0)
+    .sort((a, b) => b.total - a.total);
+}
+
+export function getPaymentBreakdown(expenses: Expense[]): PaymentSlice[] {
+  const totals = new Map<PaymentMode, { total: number; count: number }>();
+  let grandTotal = 0;
+
+  for (const mode of PAYMENT_MODES) {
+    totals.set(mode, { total: 0, count: 0 });
+  }
+  for (const exp of expenses) {
+    const prev = totals.get(exp.paymentMode) ?? { total: 0, count: 0 };
+    totals.set(exp.paymentMode, {
+      total: prev.total + exp.amount,
+      count: prev.count + 1,
+    });
+    grandTotal += exp.amount;
+  }
+
+  return PAYMENT_MODES.map((mode) => {
+    const entry = totals.get(mode) ?? { total: 0, count: 0 };
+    return {
+      mode,
+      total: Math.round(entry.total * 100) / 100,
+      count: entry.count,
+      percentage: grandTotal > 0 ? (entry.total / grandTotal) * 100 : 0,
     };
   })
     .filter((slice) => slice.total > 0)

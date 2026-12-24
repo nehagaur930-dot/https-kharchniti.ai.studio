@@ -23,6 +23,10 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
       setError('Type an expense like "Paid 150 for chai and samosa via UPI".');
       return;
     }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('Internet is off. Turn on Mobile Data or Wi-Fi for Smart Add, or add your expense manually below.');
+      return;
+    }
 
     setError(null);
     setIsLoading(true);

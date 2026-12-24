@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import type { Category, Expense, PaymentMode } from '../types';
 import { CATEGORIES, DEFAULT_MONTHLY_BUDGET, PAYMENT_MODES } from '../constants';
-import { formatCurrentLocalDateTime } from '../utils/storage';
+import { formatCurrentLocalDateTime, loadUserCache, saveUserCache } from '../utils/storage';
 import {
   OperationType,
   db,
@@ -82,33 +82,47 @@ export async function ensureUserProfile(
   const userPath = `users/${uid}`;
   const contactPath = `users/${uid}/private/contact`;
 
+  const cached = loadUserCache(uid);
+  const fallbackProfile: UserProfileData = {
+    displayName: (
+      cached?.displayName ||
+      user.displayName ||
+      user.email?.split('@')[0] ||
+      user.phoneNumber ||
+      'User'
+    ).slice(0, 80),
+    monthlyBudget: clampBudget(cached?.monthlyBudget ?? defaults.monthlyBudget),
+    theme: cached?.theme === 'dark' ? 'dark' : defaults.theme === 'dark' ? 'dark' : 'light',
+  };
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return fallbackProfile;
+  }
+
   try {
     const userRef = doc(db, 'users', uid);
     const snap = await getDoc(userRef);
 
     if (snap.exists()) {
       const data = snap.data();
-      return {
+      const profile: UserProfileData = {
         displayName:
           typeof data.displayName === 'string' && data.displayName.trim()
             ? data.displayName.slice(0, 80)
-            : (user.displayName || user.email?.split('@')[0] || user.phoneNumber || 'User').slice(0, 80),
+            : fallbackProfile.displayName,
         monthlyBudget:
           typeof data.monthlyBudget === 'number' && data.monthlyBudget >= 1
             ? clampBudget(data.monthlyBudget)
-            : DEFAULT_MONTHLY_BUDGET,
+            : fallbackProfile.monthlyBudget,
         theme: data.theme === 'dark' ? 'dark' : 'light',
       };
+      saveUserCache(uid, profile);
+      return profile;
     }
 
-    const displayName = (
-      user.displayName ||
-      user.email?.split('@')[0] ||
-      user.phoneNumber ||
-      'User'
-    ).slice(0, 80);
-    const monthlyBudget = clampBudget(defaults.monthlyBudget);
-    const theme = defaults.theme === 'dark' ? 'dark' : 'light';
+    const displayName = fallbackProfile.displayName;
+    const monthlyBudget = fallbackProfile.monthlyBudget;
+    const theme = fallbackProfile.theme;
     const batch = writeBatch(db);
 
     batch.set(userRef, {
@@ -130,8 +144,20 @@ export async function ensureUserProfile(
     });
 
     await batch.commit();
-    return { displayName, monthlyBudget, theme };
+    const createdProfile: UserProfileData = { displayName, monthlyBudget, theme };
+    saveUserCache(uid, createdProfile);
+    return createdProfile;
   } catch (error) {
+    const errCode = (error as { code?: string } | null)?.code || '';
+    const errMsg = error instanceof Error ? error.message.toLowerCase() : '';
+    if (
+      errCode === 'unavailable' ||
+      errCode === 'failed-precondition' ||
+      errMsg.includes('offline') ||
+      (typeof navigator !== 'undefined' && !navigator.onLine)
+    ) {
+      return fallbackProfile;
+    }
     handleFirestoreError(error, OperationType.WRITE, `${userPath} | ${contactPath}`);
   }
 }
@@ -293,6 +319,15 @@ export function subscribeToUserExpenses(
       onExpenses(items);
     },
     (error) => {
+      const errCode = (error as { code?: string } | null)?.code || '';
+      const errMsg = error instanceof Error ? error.message.toLowerCase() : '';
+      if (
+        errCode === 'unavailable' ||
+        errMsg.includes('offline') ||
+        (typeof navigator !== 'undefined' && !navigator.onLine)
+      ) {
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {

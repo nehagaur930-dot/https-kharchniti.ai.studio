@@ -166,12 +166,29 @@ export function ExpenseForm({
             }}
             placeholder="0"
             autoFocus={autoFocusAmount}
-            className={`w-full min-h-[56px] pl-10 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-700 focus:outline-none focus:ring-2 transition-colors ${
+            className={`w-full min-h-[62px] pl-10 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-700 focus:outline-none focus:ring-2 transition-colors ${
               errors.amount
                 ? 'border-rose-500 focus:ring-rose-500/30'
                 : 'border-slate-200 dark:border-slate-800 focus:border-emerald-600 focus:ring-emerald-500/30'
             }`}
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mt-2">
+          {[50, 100, 200, 500].map((val) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => {
+                const current = Number(amountStr.trim());
+                const next = Number.isFinite(current) && current > 0 ? current + val : val;
+                setAmountStr(String(next));
+                if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
+              }}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300 text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+            >
+              +₹{val}
+            </button>
+          ))}
         </div>
         {errors.amount && (
           <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">

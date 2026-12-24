@@ -125,8 +125,44 @@ export function HistoryView({
     setCustomDate('');
   }
 
+  const filteredAverage =
+    filteredExpenses.length > 0 ? filteredTotal / filteredExpenses.length : 0;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
+      {/* Compact Fintech Summary Strip */}
+      {expenses.length > 0 && (
+        <section
+          aria-label="Filtered history summary"
+          className="grid grid-cols-3 gap-2.5 sm:gap-4"
+        >
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+              Total
+            </p>
+            <p className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 truncate">
+              {formatINR(filteredTotal)}
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+              Entries
+            </p>
+            <p className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+              {filteredExpenses.length}
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+              Avg / Entry
+            </p>
+            <p className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 truncate">
+              {formatINR(filteredAverage)}
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* Search & Filters */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 space-y-3.5">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -341,11 +377,14 @@ export function HistoryView({
                 key={group.dateKey}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden"
               >
-                <div className="px-4 sm:px-5 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="px-4 sm:px-5 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {group.label}
+                    <span className="font-normal text-slate-400 dark:text-slate-500 ml-1.5 tabular-nums">
+                      · {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
+                    </span>
                   </h3>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                     {formatINR(groupTotal)}
                   </span>
                 </div>
@@ -354,9 +393,13 @@ export function HistoryView({
                   {group.items.map((exp) => (
                     <li
                       key={exp.id}
-                      className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5 sm:gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5 sm:gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 active:bg-slate-100/60 dark:active:bg-slate-800/60 transition-colors"
                     >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(exp)}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                      >
                         <CategoryIcon category={exp.category} size="md" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
@@ -370,7 +413,7 @@ export function HistoryView({
                             {formatDisplayTime(exp.dateTime) ? ` · ${formatDisplayTime(exp.dateTime)}` : ''}
                           </p>
                         </div>
-                      </div>
+                      </button>
 
                       <div className="flex flex-col items-end sm:flex-row sm:items-center gap-1 sm:gap-3 shrink-0">
                         <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">

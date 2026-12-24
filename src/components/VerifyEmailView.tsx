@@ -73,19 +73,25 @@ export function VerifyEmailView({
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col pt-safe pb-safe">
-      <header className="px-4 sm:px-6 h-14 flex items-center justify-end">
+      <header className="px-4 sm:px-8 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <img src="/pwa-192x192.png" alt="KharchNiti logo" className="w-7 h-7 rounded-lg" />
+          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+            KharchNiti
+          </span>
+        </div>
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="min-h-[40px] min-w-[40px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
+          className="min-h-[44px] min-w-[44px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
         >
           {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
         </button>
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-6">
-        <section className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs text-center space-y-5">
+        <section className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm text-center space-y-5">
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto inline-flex items-center justify-center">
             <MailCheck className="w-7 h-7" aria-hidden="true" />
           </div>

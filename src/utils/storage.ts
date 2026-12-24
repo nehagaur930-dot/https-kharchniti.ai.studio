@@ -117,6 +117,44 @@ export function saveSampleActive(active: boolean): void {
   }
 }
 
+export interface CachedUserSnapshot {
+  displayName?: string;
+  monthlyBudget?: number;
+  theme?: 'light' | 'dark';
+  expenses?: Expense[];
+  updatedAt?: string;
+}
+
+function userCacheKey(uid: string): string {
+  return `kharchniti_cache_v1_${uid}`;
+}
+
+export function loadUserCache(uid: string): CachedUserSnapshot | null {
+  try {
+    const raw = localStorage.getItem(userCacheKey(uid));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedUserSnapshot;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveUserCache(uid: string, partial: CachedUserSnapshot): void {
+  try {
+    const existing = loadUserCache(uid) || {};
+    const merged: CachedUserSnapshot = {
+      ...existing,
+      ...partial,
+      updatedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(userCacheKey(uid), JSON.stringify(merged));
+  } catch {
+    // Ignore storage quota issues gracefully
+  }
+}
+
 export function formatINR(amount: number, showDecimals = false): string {
   const safe = Number.isFinite(amount) ? amount : 0;
   try {

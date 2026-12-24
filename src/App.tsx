@@ -31,12 +31,15 @@ import {
   loadExpenses,
   loadInsights,
   loadTheme,
+  loadUserCache,
   saveBudget,
   saveExpenses,
   saveInsights,
   saveTheme,
+  saveUserCache,
 } from './utils/storage';
 import { auth } from './lib/firebase';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   createCloudExpense,
   deleteCloudExpense,
@@ -58,7 +61,7 @@ import { ExpenseModal } from './components/ExpenseForm';
 import { Toast } from './components/Toast';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { AndroidDownloadLink } from './components/AndroidDownloadLink';
-import { OfflineBanner } from './components/OfflineBanner';
+import { OfflineBanner, OfflinePromptCard } from './components/OfflineBanner';
 
 const NAV_ITEMS: Array<{
   id: AppView;
@@ -87,6 +90,9 @@ function createExpenseId(): string {
 }
 
 export default function App() {
+  const { isOnline, checking: checkingNetwork, checkConnection } = useOnlineStatus();
+  const [offlineDismissed, setOfflineDismissed] = useState(false);
+
   const [welcomeAccepted, setWelcomeAccepted] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -148,18 +154,40 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Load/create user profile and check for pre-login local expenses
+  // Reset offline prompt dismissal whenever connectivity changes
+  useEffect(() => {
+    if (isOnline) {
+      setOfflineDismissed(false);
+    }
+  }, [isOnline]);
+
+  // Load/create user profile (hydrate instantly from local cache for offline resilience)
   useEffect(() => {
     if (!authReady || !user || !userVerified) return;
     let cancelled = false;
 
-    setProfileReady(false);
+    const cached = loadUserCache(user.uid);
+    if (cached) {
+      if (cached.displayName) setAccountName(cached.displayName);
+      if (typeof cached.monthlyBudget === 'number' && cached.monthlyBudget > 0) {
+        setMonthlyBudget(cached.monthlyBudget);
+      }
+      if (cached.theme === 'dark' || cached.theme === 'light') {
+        setTheme(cached.theme);
+      }
+      if (Array.isArray(cached.expenses)) {
+        setExpenses(cached.expenses);
+      }
+      setProfileReady(true);
+    } else {
+      setProfileReady(false);
+    }
 
     (async () => {
       try {
         const profile = await ensureUserProfile(user, {
-          monthlyBudget: loadBudget(),
-          theme: loadTheme(),
+          monthlyBudget: cached?.monthlyBudget ?? loadBudget(),
+          theme: cached?.theme ?? loadTheme(),
         });
         if (cancelled) return;
         setAccountName(profile.displayName);
@@ -167,6 +195,7 @@ export default function App() {
         setTheme(profile.theme);
         saveBudget(profile.monthlyBudget);
         saveTheme(profile.theme);
+        saveUserCache(user.uid, profile);
 
         // Offer one-time import if user previously stored local expenses before login
         const legacyLocal = loadExpenses();
@@ -178,7 +207,11 @@ export default function App() {
         setProfileReady(true);
       } catch (err) {
         if (!cancelled) {
-          setCloudError(err instanceof Error ? err : new Error(String(err)));
+          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            setProfileReady(true);
+          } else {
+            setCloudError(err instanceof Error ? err : new Error(String(err)));
+          }
         }
       }
     })();
@@ -186,7 +219,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authReady, user, userVerified]);
+  }, [authReady, user, userVerified, isOnline]);
 
   // Live Firestore expense subscription scoped to the authenticated user
   useEffect(() => {
@@ -195,8 +228,10 @@ export default function App() {
       user.uid,
       (cloudExpenses) => {
         setExpenses(cloudExpenses);
+        saveUserCache(user.uid, { expenses: cloudExpenses });
       },
       (err) => {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) return;
         setCloudError(err);
       },
     );
@@ -245,9 +280,12 @@ export default function App() {
     (amount: number) => {
       setMonthlyBudget(amount);
       saveBudget(amount);
+      if (user) {
+        saveUserCache(user.uid, { monthlyBudget: amount });
+      }
       if (user && profileReady) {
         void updateUserPreferences(user.uid, { monthlyBudget: amount }).catch((err) => {
-          showToast({ message: 'Could not sync budget right now. Please try again.', variant: 'error' });
+          showToast({ message: 'Saved on device. Will sync once online.', variant: 'default' });
           console.error(err);
         });
       }
@@ -441,6 +479,12 @@ export default function App() {
       setInsightsError('Add at least one expense before generating spending insights.');
       return;
     }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const msg = 'Internet is off. Turn on Mobile Data or Wi-Fi to generate spending insights.';
+      setInsightsError(msg);
+      showToast({ message: msg, variant: 'error' });
+      return;
+    }
     setInsightsError(null);
     setInsightsLoading(true);
     try {
@@ -463,7 +507,7 @@ export default function App() {
         generatedAt: data.generatedAt || new Date().toISOString(),
       });
     } catch {
-      const msg = 'Network error while generating insights. Please try again.';
+      const msg = 'Could not connect. Check Mobile Data or Wi-Fi and try again.';
       setInsightsError(msg);
       showToast({ message: msg, variant: 'error' });
     } finally {
@@ -471,13 +515,42 @@ export default function App() {
     }
   }, [expenses, monthlyBudget, showToast]);
 
+  const handleRetryConnection = useCallback(() => {
+    void checkConnection().then((online) => {
+      if (online) {
+        setOfflineDismissed(false);
+        showToast({ message: 'Back online — syncing your expenses', variant: 'success' });
+      }
+    });
+  }, [checkConnection, showToast]);
+
   // Startup welcome screen
   if (!welcomeAccepted) {
     return (
-      <WelcomeView
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        onAccept={() => setWelcomeAccepted(true)}
+      <>
+        <OfflineBanner
+          isOnline={isOnline}
+          checking={checkingNetwork}
+          onRetry={handleRetryConnection}
+        />
+        <WelcomeView
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onAccept={() => setWelcomeAccepted(true)}
+        />
+      </>
+    );
+  }
+
+  // Dedicated Turn-On-Internet screen when launched offline
+  if (!isOnline && !offlineDismissed) {
+    const hasCachedSession = Boolean(user && userVerified);
+    return (
+      <OfflinePromptCard
+        checking={checkingNetwork}
+        onRetry={handleRetryConnection}
+        canContinueOffline={hasCachedSession}
+        onContinueOffline={() => setOfflineDismissed(true)}
       />
     );
   }
@@ -486,7 +559,7 @@ export default function App() {
   if (!authReady || (user && userVerified && !profileReady)) {
     return (
       <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center gap-3 p-6">
-        <img src="/icon.svg" alt="KharchNiti logo" className="w-12 h-12 rounded-2xl" />
+        <img src="/pwa-192x192.png" alt="KharchNiti logo" className="w-12 h-12 rounded-2xl" />
         <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400">
           <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
           <span>Loading your account...</span>
@@ -497,19 +570,35 @@ export default function App() {
 
   // Signed-out Login Page
   if (!user) {
-    return <LoginView theme={theme} onToggleTheme={handleToggleTheme} />;
+    return (
+      <>
+        <OfflineBanner
+          isOnline={isOnline}
+          checking={checkingNetwork}
+          onRetry={handleRetryConnection}
+        />
+        <LoginView theme={theme} onToggleTheme={handleToggleTheme} />
+      </>
+    );
   }
 
   // Email verification gate for newly registered Email/Password accounts
   if (!userVerified) {
     return (
-      <VerifyEmailView
-        user={user}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        onVerified={() => setUserVerified(true)}
-        onSignOut={() => void handleSignOut()}
-      />
+      <>
+        <OfflineBanner
+          isOnline={isOnline}
+          checking={checkingNetwork}
+          onRetry={handleRetryConnection}
+        />
+        <VerifyEmailView
+          user={user}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onVerified={() => setUserVerified(true)}
+          onSignOut={() => void handleSignOut()}
+        />
+      </>
     );
   }
 
@@ -523,7 +612,7 @@ export default function App() {
       <aside className="hidden md:flex md:flex-col md:w-64 lg:w-64 md:fixed md:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
         <div className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800">
           <img
-            src="/icon.svg"
+            src="/pwa-192x192.png"
             alt="KharchNiti logo"
             className="w-7 h-7 rounded-lg shrink-0"
           />
@@ -532,7 +621,10 @@ export default function App() {
           </span>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-1">
+        <nav aria-label="Main navigation" className="flex-1 px-3 py-5 space-y-1">
+          <p className="px-3.5 pb-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            Menu
+          </p>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = view === item.id;
@@ -543,7 +635,7 @@ export default function App() {
                 onClick={() => handleSelectView(item.id)}
                 className={`w-full min-h-[42px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                    ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -621,18 +713,24 @@ export default function App() {
 
       {/* Main Content Wrapper */}
       <div className="flex-1 flex flex-col md:pl-64 min-w-0">
-        <OfflineBanner />
+        <OfflineBanner
+          isOnline={isOnline}
+          checking={checkingNetwork}
+          onRetry={handleRetryConnection}
+        />
         {/* Top Header */}
-        <header className="sticky top-0 z-20 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-          <div className="h-14 md:h-16 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 min-w-0">
+        <header className="sticky top-0 z-20 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+          <div className="h-14 md:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src="/icon.svg"
+                src="/pwa-192x192.png"
                 alt="KharchNiti logo"
                 className="w-7 h-7 rounded-lg md:hidden shrink-0"
               />
               <h1 className="text-base md:text-lg font-bold md:font-semibold tracking-tight text-slate-900 dark:text-slate-100 truncate">
-                <span className="md:hidden">KharchNiti</span>
+                <span className="md:hidden">
+                  {view === 'dashboard' ? 'KharchNiti' : PAGE_TITLES[view]}
+                </span>
                 <span className="hidden md:inline">{PAGE_TITLES[view]}</span>
               </h1>
             </div>
