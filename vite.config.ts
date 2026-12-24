@@ -189,6 +189,8 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/\.well-known\//,
+            /^\/download\/?$/,
+            /^\/download\.html$/,
             /^\/download\//,
             /\.apk$/i,
             /^\/privacy\.html$/,

@@ -396,9 +396,45 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>${origin}/download</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/privacy.html</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
 </urlset>
 `;
   res.type('application/xml').send(xml);
+});
+
+app.get(['/download', '/download.html'], (req: Request, res: Response) => {
+  const candidates = [
+    path.resolve(__dirname, 'dist', 'download.html'),
+    path.resolve(__dirname, 'public', 'download.html'),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    res.status(404).send('Download page not found.');
+    return;
+  }
+  const origin = escapeXmlAndHtmlAttr(resolvePublicOrigin(req));
+  const rawHtml = fs.readFileSync(filePath, 'utf8');
+  const injected = rawHtml
+    .replaceAll('content="/pwa-512x512.png"', `content="${origin}/pwa-512x512.png"`)
+    .replaceAll('"image": "/pwa-512x512.png"', `"image": "${origin}/pwa-512x512.png"`)
+    .replaceAll('"downloadUrl": "/download/kharchniti.apk"', `"downloadUrl": "${origin}/download/kharchniti.apk"`)
+    .replace(
+      '</head>',
+      `    <link rel="canonical" href="${origin}/download" />\n    <meta property="og:url" content="${origin}/download" />\n  </head>`,
+    );
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('html').send(injected);
 });
 
 app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
