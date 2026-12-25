@@ -140,6 +140,14 @@ jobs:
           </resources>
           EOF
 
+      - name: Bump Android versionCode and versionName
+        run: |
+          NEW_CODE=$((100 + ${{ github.run_number }}))
+          NEW_NAME="1.2.${{ github.run_number }}"
+          sed -i "s/versionCode [0-9]\+/versionCode ${NEW_CODE}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${NEW_NAME}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
       - name: Build installable Android APK
         working-directory: android
         run: |
@@ -158,7 +166,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-v${{ github.run_number }}
-          name: KharchNiti Android App (No Chrome) v${{ github.run_number }}
-          body: Direct installable KharchNiti standalone Android APK. No Chrome, no Running in Chrome popup, works smoothly offline.
+          name: KharchNiti Android App (No Chrome) v1.2.${{ github.run_number }}
+          body: Updated KharchNiti standalone Android APK with Hinglish Smart Add, Udhaar & Bill Split Tracker, Daily Safe-to-Spend Streak, and Fixed Monthly Bills.
           files: KharchNiti.apk
           make_latest: "true"

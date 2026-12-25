@@ -13,10 +13,20 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, ListOrdered, PieChart as PieChartIcon, Plus, RefreshCw, Database } from 'lucide-react';
+import {
+  ArrowRight,
+  Database,
+  Flame,
+  ListOrdered,
+  PieChart as PieChartIcon,
+  Plus,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 import type { AiInsightsReport, Expense, ParsedExpenseDraft } from '../types';
 import {
   getBudgetHealth,
+  getBudgetStreak,
   getCategoryBreakdown,
   getDailyTrend,
   getDashboardMetrics,
@@ -37,6 +47,9 @@ interface DashboardViewProps {
   onEditExpense: (expense: Expense) => void;
   onNavigateHistory: () => void;
   onNavigateBudget: () => void;
+  onNavigateUdhaar: () => void;
+  pendingUdhaarCount: number;
+  pendingUdhaarNet: number;
   onToggleSampleData: () => void;
   sampleActive: boolean;
 }
@@ -53,6 +66,9 @@ export function DashboardView({
   onEditExpense,
   onNavigateHistory,
   onNavigateBudget,
+  onNavigateUdhaar,
+  pendingUdhaarCount,
+  pendingUdhaarNet,
   onToggleSampleData,
   sampleActive,
 }: DashboardViewProps) {
@@ -61,6 +77,10 @@ export function DashboardView({
 
   const metrics = useMemo(
     () => getDashboardMetrics(expenses, monthlyBudget),
+    [expenses, monthlyBudget],
+  );
+  const budgetStreak = useMemo(
+    () => getBudgetStreak(expenses, monthlyBudget),
     [expenses, monthlyBudget],
   );
   const budgetHealth = useMemo(() => getBudgetHealth(metrics.usedPercent), [metrics.usedPercent]);
@@ -194,19 +214,27 @@ export function DashboardView({
         </div>
 
         {/* Mobile Quick Action Row (< sm) */}
-        <div className="sm:hidden grid grid-cols-3 gap-2.5">
+        <div className="sm:hidden grid grid-cols-4 gap-2">
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 active:scale-[0.97] transition-transform cursor-pointer"
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-1.5 py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 active:scale-[0.97] transition-transform cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Add</span>
           </button>
           <button
             type="button"
+            onClick={onNavigateUdhaar}
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-1.5 py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
+          >
+            <Users className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <span>Udhaar</span>
+          </button>
+          <button
+            type="button"
             onClick={onNavigateHistory}
-            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-1.5 py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
           >
             <ListOrdered className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <span>History</span>
@@ -214,7 +242,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={onNavigateBudget}
-            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
+            className="min-h-[56px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-1.5 py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 active:scale-[0.97] transition-transform cursor-pointer"
           >
             <PieChartIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <span>Budget</span>
@@ -278,6 +306,68 @@ export function DashboardView({
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Under-Budget Streak & Udhaar Snapshot */}
+      <section className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 py-3 flex items-center gap-3">
+          <span className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 inline-flex items-center justify-center shrink-0">
+            <Flame className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Under-Budget Streak</p>
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+              {budgetStreak.underLimitStreak} {budgetStreak.underLimitStreak === 1 ? 'day' : 'days'}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">No-Spend Days</p>
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+              {budgetStreak.noSpendDays} this month
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${
+              budgetStreak.todayStatus === 'no-spend'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                : budgetStreak.todayStatus === 'under'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
+            }`}
+          >
+            {budgetStreak.todayStatus === 'no-spend'
+              ? '₹0 today'
+              : budgetStreak.todayStatus === 'under'
+                ? 'On track'
+                : 'Over'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onNavigateUdhaar}
+          className="col-span-2 sm:col-span-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Udhaar &amp; Split</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums truncate">
+                {pendingUdhaarCount === 0
+                  ? 'All settled'
+                  : pendingUdhaarNet >= 0
+                    ? `Get ${formatINR(pendingUdhaarNet)}`
+                    : `Pay ${formatINR(Math.abs(pendingUdhaarNet))}`}
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+        </button>
       </section>
 
       {/* Smart Add bar */}

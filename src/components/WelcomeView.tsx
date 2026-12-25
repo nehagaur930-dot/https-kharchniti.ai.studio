@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ArrowRight, BarChart3, CloudCheck, Moon, ReceiptIndianRupee, Sun } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Moon, ReceiptIndianRupee, Sun, Users } from 'lucide-react';
 
 interface WelcomeViewProps {
   theme: 'light' | 'dark';
@@ -10,18 +10,18 @@ interface WelcomeViewProps {
 const HIGHLIGHTS = [
   {
     icon: ReceiptIndianRupee,
-    title: 'Fast daily expense logging',
-    detail: 'Record expenses in seconds in English or Hinglish.',
+    title: 'English & Hinglish Smart Add',
+    detail: 'Type "chai 20 cash" or "kal auto 80 upi" and save in one tap.',
   },
   {
-    icon: BarChart3,
-    title: 'Budgets & spending charts',
-    detail: 'Track monthly limits, categories, and 7/30-day trends.',
+    icon: Users,
+    title: 'Udhaar & Instant Bill Split',
+    detail: 'Track lend/borrow, split group bills, and copy polite reminders.',
   },
   {
-    icon: CloudCheck,
-    title: 'Private cloud backup',
-    detail: 'Sign in once and keep your records synced everywhere.',
+    icon: CalendarCheck,
+    title: 'Safe Daily Limit & Fixed Bills',
+    detail: 'Track streaks, no-spend days, rent, recharge, and monthly budgets offline.',
   },
 ];
 

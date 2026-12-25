@@ -1,22 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  CalendarDays,
   Check,
   Database,
   Download,
   LogOut,
+  Plus,
+  ReceiptText,
   RefreshCw,
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
-import type { AiInsightsReport, Expense } from '../types';
-import { BUDGET_PRESETS } from '../constants';
+import type { AiInsightsReport, Category, Expense, PaymentMode, RecurringBill } from '../types';
+import { BUDGET_PRESETS, CATEGORIES, PAYMENT_MODES } from '../constants';
 import {
   getBudgetHealth,
   getCategoryBreakdown,
   getDashboardMetrics,
   getPaymentBreakdown,
 } from '../utils/analytics';
-import { formatINR } from '../utils/storage';
+import { formatCurrentLocalDateTime, formatINR } from '../utils/storage';
 import { CategoryIcon } from './CategoryIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -36,6 +39,11 @@ interface BudgetInsightsViewProps {
   accountContact: string;
   accountPhotoUrl?: string | null;
   onSignOut: () => void;
+  bills: RecurringBill[];
+  onAddBill: (bill: Omit<RecurringBill, 'id' | 'paidMonths' | 'createdAt'>) => void;
+  onToggleBillPaid: (id: string) => void;
+  onDeleteBill: (id: string) => void;
+  onLogBillAsExpense: (bill: RecurringBill) => void;
 }
 
 export function BudgetInsightsView({
@@ -54,11 +62,23 @@ export function BudgetInsightsView({
   accountContact,
   accountPhotoUrl,
   onSignOut,
+  bills,
+  onAddBill,
+  onToggleBillPaid,
+  onDeleteBill,
+  onLogBillAsExpense,
 }: BudgetInsightsViewProps) {
   const [budgetInput, setBudgetInput] = useState(String(monthlyBudget));
   const [budgetError, setBudgetError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [billTitle, setBillTitle] = useState('');
+  const [billAmount, setBillAmount] = useState('');
+  const [billDueDay, setBillDueDay] = useState('5');
+  const [billCategory, setBillCategory] = useState<Category>('Bills');
+  const [billMode, setBillMode] = useState<PaymentMode>('UPI');
+  const [billError, setBillError] = useState<string | null>(null);
+  const [showBillForm, setShowBillForm] = useState(false);
 
   useEffect(() => {
     setBudgetInput(String(monthlyBudget));
@@ -251,6 +271,278 @@ export function BudgetInsightsView({
             </dl>
           </div>
         </div>
+      </section>
+
+      {/* Fixed Monthly Bills Planner */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Fixed Monthly Bills
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Track rent, Wi-Fi, recharge, or EMI due dates separately and log them in one tap when paid.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBillForm((v) => !v)}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{showBillForm ? 'Close' : 'Add Bill'}</span>
+          </button>
+        </div>
+
+        {(() => {
+          const currentMonthKey = formatCurrentLocalDateTime().slice(0, 7);
+          const todayDay = new Date().getDate();
+          const totalFixed = bills.reduce((sum, b) => sum + b.amount, 0);
+          const flexibleLeft = monthlyBudget - totalFixed;
+          const paidTotal = bills
+            .filter((b) => b.paidMonths.includes(currentMonthKey))
+            .reduce((sum, b) => sum + b.amount, 0);
+          const sortedBills = [...bills].sort((a, b) => a.dueDay - b.dueDay);
+
+          return (
+            <>
+              {bills.length > 0 && (
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Total Fixed</p>
+                    <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                      {formatINR(totalFixed)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Paid This Month</p>
+                    <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+                      {formatINR(paidTotal)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Flexible Left</p>
+                    <p
+                      className={`text-sm sm:text-base font-bold tabular-nums mt-0.5 ${
+                        flexibleLeft < 0
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-slate-900 dark:text-slate-100'
+                      }`}
+                    >
+                      {flexibleLeft < 0
+                        ? `-${formatINR(Math.abs(flexibleLeft))}`
+                        : formatINR(flexibleLeft)}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {showBillForm && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const cleanTitle = billTitle.trim();
+                    const amt = Number(billAmount);
+                    const due = Math.min(31, Math.max(1, Math.round(Number(billDueDay) || 1)));
+                    if (!cleanTitle) {
+                      setBillError('Enter a bill name (e.g., Wi-Fi, Rent, Mobile Recharge).');
+                      return;
+                    }
+                    if (!Number.isFinite(amt) || amt <= 0) {
+                      setBillError('Enter an amount greater than ₹0.');
+                      return;
+                    }
+                    setBillError(null);
+                    onAddBill({
+                      title: cleanTitle.slice(0, 60),
+                      amount: Math.round(amt * 100) / 100,
+                      category: billCategory,
+                      paymentMode: billMode,
+                      dueDay: due,
+                    });
+                    setBillTitle('');
+                    setBillAmount('');
+                    setBillDueDay('5');
+                    setShowBillForm(false);
+                  }}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4 space-y-3"
+                  noValidate
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input
+                      type="text"
+                      value={billTitle}
+                      onChange={(e) => setBillTitle(e.target.value)}
+                      placeholder="Bill name (e.g., Rent, Wi-Fi)"
+                      aria-label="Bill name"
+                      className="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100"
+                    />
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="1"
+                      value={billAmount}
+                      onChange={(e) => setBillAmount(e.target.value)}
+                      placeholder="Amount ₹"
+                      aria-label="Bill amount in rupees"
+                      className="min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label htmlFor="bill-due-day" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Due day (1–31)
+                      </label>
+                      <input
+                        id="bill-due-day"
+                        type="number"
+                        min="1"
+                        max="31"
+                        value={billDueDay}
+                        onChange={(e) => setBillDueDay(e.target.value)}
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs tabular-nums text-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="bill-cat" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Category
+                      </label>
+                      <select
+                        id="bill-cat"
+                        value={billCategory}
+                        onChange={(e) => setBillCategory(e.target.value as Category)}
+                        className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100"
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="bill-mode" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Mode
+                      </label>
+                      <select
+                        id="bill-mode"
+                        value={billMode}
+                        onChange={(e) => setBillMode(e.target.value as PaymentMode)}
+                        className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100"
+                      >
+                        {PAYMENT_MODES.map((m) => (
+                          <option key={m} value={m}>{m}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {billError && (
+                    <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {billError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Save Monthly Bill
+                  </button>
+                </form>
+              )}
+
+              {sortedBills.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+                  No fixed monthly bills added yet. Add recharge, rent, Wi-Fi, or EMI to see how much flexible budget remains each month.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {sortedBills.map((bill) => {
+                    const isPaid = bill.paidMonths.includes(currentMonthKey);
+                    const daysLeft = bill.dueDay - todayDay;
+                    const dueLabel = isPaid
+                      ? 'Paid this month'
+                      : daysLeft === 0
+                        ? 'Due today'
+                        : daysLeft > 0
+                          ? `Due in ${daysLeft}d (${bill.dueDay})`
+                          : `Overdue (${bill.dueDay})`;
+
+                    return (
+                      <div
+                        key={bill.id}
+                        className="py-3 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 ${
+                              isPaid
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                                : daysLeft < 0
+                                  ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            <CalendarDays className="w-4 h-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <p
+                              className={`text-sm font-semibold truncate ${
+                                isPaid
+                                  ? 'text-slate-400 dark:text-slate-500 line-through'
+                                  : 'text-slate-900 dark:text-slate-100'
+                              }`}
+                            >
+                              {bill.title}
+                            </p>
+                            <p
+                              className={`text-xs truncate ${
+                                !isPaid && daysLeft < 0
+                                  ? 'text-rose-600 dark:text-rose-400 font-medium'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {dueLabel} · {bill.category} · {bill.paymentMode}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-2 pl-12 sm:pl-0 shrink-0">
+                          <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100 mr-1">
+                            {formatINR(bill.amount)}
+                          </span>
+                          {!isPaid && (
+                            <button
+                              type="button"
+                              onClick={() => onLogBillAsExpense(bill)}
+                              title="Mark paid and log to expenses"
+                              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <ReceiptText className="w-3 h-3" />
+                              <span>Pay &amp; Log</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onToggleBillPaid(bill.id)}
+                            className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            {isPaid ? 'Unmark' : 'Mark Paid'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteBill(bill.id)}
+                            aria-label="Delete bill"
+                            className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </section>
 
       {/* Spending Insights Section */}

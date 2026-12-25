@@ -104,6 +104,60 @@ export function getDashboardMetrics(expenses: Expense[], monthlyBudget: number) 
   };
 }
 
+export interface BudgetStreakInfo {
+  dailyTarget: number;
+  underLimitStreak: number;
+  noSpendDays: number;
+  todayStatus: 'no-spend' | 'under' | 'over';
+}
+
+export function getBudgetStreak(expenses: Expense[], monthlyBudget: number): BudgetStreakInfo {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const todayDate = now.getDate();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const dailyTarget = monthlyBudget > 0 ? monthlyBudget / daysInMonth : 0;
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+  const spendByDay = new Map<number, number>();
+  for (const exp of expenses) {
+    const key = getLocalDateKey(exp.dateTime);
+    if (!key.startsWith(monthPrefix)) continue;
+    const dayNum = Number(key.slice(8, 10));
+    if (dayNum >= 1 && dayNum <= todayDate) {
+      spendByDay.set(dayNum, (spendByDay.get(dayNum) ?? 0) + exp.amount);
+    }
+  }
+
+  let noSpendDays = 0;
+  for (let d = 1; d <= todayDate; d++) {
+    if ((spendByDay.get(d) ?? 0) === 0) noSpendDays += 1;
+  }
+
+  const todaySpend = spendByDay.get(todayDate) ?? 0;
+  const todayStatus: BudgetStreakInfo['todayStatus'] =
+    todaySpend === 0 ? 'no-spend' : todaySpend <= dailyTarget ? 'under' : 'over';
+
+  let underLimitStreak = 0;
+  if (dailyTarget > 0) {
+    for (let d = todayDate; d >= 1; d--) {
+      if ((spendByDay.get(d) ?? 0) <= dailyTarget) {
+        underLimitStreak += 1;
+      } else {
+        break;
+      }
+    }
+  }
+
+  return {
+    dailyTarget: Math.round(dailyTarget),
+    underLimitStreak,
+    noSpendDays,
+    todayStatus,
+  };
+}
+
 export function getCategoryBreakdown(expenses: Expense[]): CategorySlice[] {
   const totals = new Map<Category, { total: number; count: number }>();
   let grandTotal = 0;

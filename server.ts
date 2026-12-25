@@ -498,6 +498,22 @@ app.get('/download/kharchniti.apk', async (_req: Request, res: Response) => {
   res.sendFile(filePath);
 });
 
+app.get('/download/feature-graphic.png', (_req: Request, res: Response) => {
+  const candidates = [
+    path.resolve(__dirname, 'public', 'feature-graphic-1024x500.png'),
+    path.resolve(__dirname, 'dist', 'feature-graphic-1024x500.png'),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    res.status(404).send('Feature image not found.');
+    return;
+  }
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Content-Disposition', 'attachment; filename="kharchniti-feature-1024x500.png"');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(filePath);
+});
+
 async function startServer() {
   const isProduction =
     process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';

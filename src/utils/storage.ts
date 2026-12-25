@@ -155,6 +155,73 @@ export function saveUserCache(uid: string, partial: CachedUserSnapshot): void {
   }
 }
 
+function udhaarStorageKey(uid: string): string {
+  return `kharchniti_udhaar_v1_${uid}`;
+}
+
+export function loadUdhaarEntries(uid: string): import('../types').UdhaarEntry[] {
+  try {
+    const raw = localStorage.getItem(udhaarStorageKey(uid));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is import('../types').UdhaarEntry =>
+        item &&
+        typeof item.id === 'string' &&
+        typeof item.person === 'string' &&
+        typeof item.amount === 'number' &&
+        Number.isFinite(item.amount) &&
+        (item.direction === 'gave' || item.direction === 'borrowed') &&
+        typeof item.date === 'string' &&
+        typeof item.settled === 'boolean',
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveUdhaarEntries(uid: string, entries: import('../types').UdhaarEntry[]): void {
+  try {
+    localStorage.setItem(udhaarStorageKey(uid), JSON.stringify(entries));
+  } catch {
+    // Ignore storage quota issues gracefully
+  }
+}
+
+function billsStorageKey(uid: string): string {
+  return `kharchniti_bills_v1_${uid}`;
+}
+
+export function loadRecurringBills(uid: string): import('../types').RecurringBill[] {
+  try {
+    const raw = localStorage.getItem(billsStorageKey(uid));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is import('../types').RecurringBill =>
+        item &&
+        typeof item.id === 'string' &&
+        typeof item.title === 'string' &&
+        typeof item.amount === 'number' &&
+        Number.isFinite(item.amount) &&
+        typeof item.dueDay === 'number' &&
+        Array.isArray(item.paidMonths),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveRecurringBills(uid: string, bills: import('../types').RecurringBill[]): void {
+  try {
+    localStorage.setItem(billsStorageKey(uid), JSON.stringify(bills));
+  } catch {
+    // Ignore storage quota issues gracefully
+  }
+}
+
 export function formatINR(amount: number, showDecimals = false): string {
   const safe = Number.isFinite(amount) ? amount : 0;
   try {

@@ -14,28 +14,36 @@ import {
   Sun,
   UploadCloud,
   User as UserIcon,
+  Users,
 } from 'lucide-react';
 import type {
   AiInsightsReport,
   AppView,
   Expense,
   ParsedExpenseDraft,
+  RecurringBill,
   ToastMessage,
+  UdhaarEntry,
 } from './types';
 import { generateSampleExpenses } from './constants';
 import { buildInsightsPayload } from './utils/analytics';
 import {
   exportExpensesToCSV,
+  formatCurrentLocalDateTime,
   formatINR,
   loadBudget,
   loadExpenses,
   loadInsights,
+  loadRecurringBills,
   loadTheme,
+  loadUdhaarEntries,
   loadUserCache,
   saveBudget,
   saveExpenses,
   saveInsights,
+  saveRecurringBills,
   saveTheme,
+  saveUdhaarEntries,
   saveUserCache,
 } from './utils/storage';
 import { auth } from './lib/firebase';
@@ -56,6 +64,7 @@ import { LoginView } from './components/LoginView';
 import { VerifyEmailView } from './components/VerifyEmailView';
 import { DashboardView } from './components/DashboardView';
 import { QuickAddView } from './components/QuickAddView';
+import { UdhaarView } from './components/UdhaarView';
 import { HistoryView } from './components/HistoryView';
 import { BudgetInsightsView } from './components/BudgetInsightsView';
 import { ExpenseModal } from './components/ExpenseForm';
@@ -72,15 +81,17 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
   { id: 'add', label: 'Quick Add', shortLabel: 'Add', icon: PlusCircle },
+  { id: 'udhaar', label: 'Udhaar & Split', shortLabel: 'Udhaar', icon: Users },
   { id: 'history', label: 'History', shortLabel: 'History', icon: ListOrdered },
-  { id: 'budget', label: 'Budget & Insights', shortLabel: 'Budget', icon: PieChart },
+  { id: 'budget', label: 'Budget & Bills', shortLabel: 'Budget', icon: PieChart },
 ];
 
 const PAGE_TITLES: Record<AppView, string> = {
   dashboard: 'Dashboard',
   add: 'Add Expense',
+  udhaar: 'Udhaar & Split',
   history: 'Expense History',
-  budget: 'Budget & Insights',
+  budget: 'Budget & Bills',
 };
 
 function createExpenseId(): string {
@@ -104,6 +115,8 @@ export default function App() {
 
   const [view, setView] = useState<AppView>('dashboard');
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [udhaarEntries, setUdhaarEntries] = useState<UdhaarEntry[]>([]);
+  const [recurringBills, setRecurringBills] = useState<RecurringBill[]>([]);
   const [monthlyBudget, setMonthlyBudget] = useState<number>(() => loadBudget());
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadTheme());
   const [localMigrationItems, setLocalMigrationItems] = useState<Expense[]>([]);
@@ -147,9 +160,14 @@ export default function App() {
       if (!nextUser) {
         setProfileReady(false);
         setExpenses([]);
+        setUdhaarEntries([]);
+        setRecurringBills([]);
         setAccountName('');
         setLocalMigrationItems([]);
         setInsightsReport(null);
+      } else {
+        setUdhaarEntries(loadUdhaarEntries(nextUser.uid));
+        setRecurringBills(loadRecurringBills(nextUser.uid));
       }
     });
     return unsubscribe;
@@ -464,6 +482,136 @@ export default function App() {
     exportExpensesToCSV(expenses);
     showToast({ message: `Exported ${expenses.length} expenses as CSV`, variant: 'success' });
   }, [expenses, showToast]);
+
+  const handleAddUdhaarEntries = useCallback(
+    (newItems: Array<Omit<UdhaarEntry, 'id' | 'createdAt'>>) => {
+      if (!user) return;
+      const nowIso = new Date().toISOString();
+      const created: UdhaarEntry[] = newItems.map((item) => ({
+        ...item,
+        id: createExpenseId(),
+        createdAt: nowIso,
+      }));
+      setUdhaarEntries((prev) => {
+        const next = [...created, ...prev];
+        saveUdhaarEntries(user.uid, next);
+        return next;
+      });
+      showToast({
+        message:
+          created.length === 1
+            ? `Saved ${formatINR(created[0].amount)} for ${created[0].person}`
+            : `Split saved for ${created.length} friends`,
+        variant: 'success',
+      });
+    },
+    [user, showToast],
+  );
+
+  const handleToggleUdhaarSettle = useCallback(
+    (id: string) => {
+      if (!user) return;
+      setUdhaarEntries((prev) => {
+        const next = prev.map((item) =>
+          item.id === id ? { ...item, settled: !item.settled } : item,
+        );
+        saveUdhaarEntries(user.uid, next);
+        return next;
+      });
+    },
+    [user],
+  );
+
+  const handleDeleteUdhaar = useCallback(
+    (id: string) => {
+      if (!user) return;
+      setUdhaarEntries((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        saveUdhaarEntries(user.uid, next);
+        return next;
+      });
+      showToast({ message: 'Udhaar entry removed' });
+    },
+    [user, showToast],
+  );
+
+  const handleAddBill = useCallback(
+    (bill: Omit<RecurringBill, 'id' | 'paidMonths' | 'createdAt'>) => {
+      if (!user) return;
+      const created: RecurringBill = {
+        ...bill,
+        id: createExpenseId(),
+        paidMonths: [],
+        createdAt: new Date().toISOString(),
+      };
+      setRecurringBills((prev) => {
+        const next = [...prev, created];
+        saveRecurringBills(user.uid, next);
+        return next;
+      });
+      showToast({ message: `Added monthly bill: ${created.title}`, variant: 'success' });
+    },
+    [user, showToast],
+  );
+
+  const handleToggleBillPaid = useCallback(
+    (id: string) => {
+      if (!user) return;
+      const monthKey = formatCurrentLocalDateTime().slice(0, 7);
+      setRecurringBills((prev) => {
+        const next = prev.map((bill) => {
+          if (bill.id !== id) return bill;
+          const already = bill.paidMonths.includes(monthKey);
+          return {
+            ...bill,
+            paidMonths: already
+              ? bill.paidMonths.filter((m) => m !== monthKey)
+              : [...bill.paidMonths, monthKey],
+          };
+        });
+        saveRecurringBills(user.uid, next);
+        return next;
+      });
+    },
+    [user],
+  );
+
+  const handleDeleteBill = useCallback(
+    (id: string) => {
+      if (!user) return;
+      setRecurringBills((prev) => {
+        const next = prev.filter((b) => b.id !== id);
+        saveRecurringBills(user.uid, next);
+        return next;
+      });
+      showToast({ message: 'Monthly bill removed' });
+    },
+    [user, showToast],
+  );
+
+  const handleLogBillAsExpense = useCallback(
+    (bill: RecurringBill) => {
+      if (!user) return;
+      const monthKey = formatCurrentLocalDateTime().slice(0, 7);
+      if (!bill.paidMonths.includes(monthKey)) {
+        setRecurringBills((prev) => {
+          const next = prev.map((b) =>
+            b.id === bill.id ? { ...b, paidMonths: [...b.paidMonths, monthKey] } : b,
+          );
+          saveRecurringBills(user.uid, next);
+          return next;
+        });
+      }
+      handleSaveExpense({
+        amount: bill.amount,
+        category: bill.category,
+        paymentMode: bill.paymentMode,
+        dateTime: formatCurrentLocalDateTime(),
+        note: `${bill.title} (monthly bill)`,
+      });
+    },
+    [user, handleSaveExpense],
+  );
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -797,23 +945,35 @@ export default function App() {
             </section>
           )}
 
-          {view === 'dashboard' && (
-            <DashboardView
-              expenses={expenses}
-              monthlyBudget={monthlyBudget}
-              insightsReport={insightsReport}
-              insightsLoading={insightsLoading}
-              onGenerateInsights={() => void handleGenerateInsights()}
-              onQuickSaveDraft={handleQuickSaveDraft}
-              onEditDraft={handleEditDraft}
-              onOpenAddModal={handleOpenAddModal}
-              onEditExpense={handleOpenEditModal}
-              onNavigateHistory={() => handleSelectView('history')}
-              onNavigateBudget={() => handleSelectView('budget')}
-              onToggleSampleData={handleToggleSampleData}
-              sampleActive={sampleActive}
-            />
-          )}
+          {view === 'dashboard' && (() => {
+            let pendingCount = 0;
+            let pendingNet = 0;
+            for (const entry of udhaarEntries) {
+              if (entry.settled) continue;
+              pendingCount += 1;
+              pendingNet += entry.direction === 'gave' ? entry.amount : -entry.amount;
+            }
+            return (
+              <DashboardView
+                expenses={expenses}
+                monthlyBudget={monthlyBudget}
+                insightsReport={insightsReport}
+                insightsLoading={insightsLoading}
+                onGenerateInsights={() => void handleGenerateInsights()}
+                onQuickSaveDraft={handleQuickSaveDraft}
+                onEditDraft={handleEditDraft}
+                onOpenAddModal={handleOpenAddModal}
+                onEditExpense={handleOpenEditModal}
+                onNavigateHistory={() => handleSelectView('history')}
+                onNavigateBudget={() => handleSelectView('budget')}
+                onNavigateUdhaar={() => handleSelectView('udhaar')}
+                pendingUdhaarCount={pendingCount}
+                pendingUdhaarNet={pendingNet}
+                onToggleSampleData={handleToggleSampleData}
+                sampleActive={sampleActive}
+              />
+            );
+          })()}
 
           {view === 'add' && (
             <QuickAddView
@@ -825,6 +985,16 @@ export default function App() {
                 handleSaveExpense(data, id);
                 handleSelectView('dashboard');
               }}
+            />
+          )}
+
+          {view === 'udhaar' && (
+            <UdhaarView
+              entries={udhaarEntries}
+              onAddEntries={handleAddUdhaarEntries}
+              onToggleSettle={handleToggleUdhaarSettle}
+              onDelete={handleDeleteUdhaar}
+              onCopySuccess={(msg) => showToast({ message: msg, variant: 'success' })}
             />
           )}
 
@@ -856,6 +1026,11 @@ export default function App() {
               accountContact={accountContact}
               accountPhotoUrl={user.photoURL}
               onSignOut={() => void handleSignOut()}
+              bills={recurringBills}
+              onAddBill={handleAddBill}
+              onToggleBillPaid={handleToggleBillPaid}
+              onDeleteBill={handleDeleteBill}
+              onLogBillAsExpense={handleLogBillAsExpense}
             />
           )}
         </main>
@@ -878,7 +1053,7 @@ export default function App() {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-4 h-16">
+        <div className="grid grid-cols-5 h-16">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = view === item.id;
