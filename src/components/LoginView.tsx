@@ -7,7 +7,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
-import { Eye, EyeOff, Loader2, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { auth, googleProvider } from '../lib/firebase';
 import { isNativeApp } from '../utils/api';
 import { AndroidDownloadLink } from './AndroidDownloadLink';
@@ -15,6 +15,7 @@ import { AndroidDownloadLink } from './AndroidDownloadLink';
 interface LoginViewProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onContinueAsGuest: () => void;
 }
 
 type AuthMode = 'signin' | 'signup';
@@ -50,7 +51,7 @@ function mapAuthError(error: unknown): string {
   }
 }
 
-export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
+export function LoginView({ theme, onToggleTheme, onContinueAsGuest }: LoginViewProps) {
   const [mode, setMode] = useState<AuthMode>('signin');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -194,6 +195,22 @@ export function LoginView({ theme, onToggleTheme }: LoginViewProps) {
             <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
               Sign in to keep your daily expenses and budgets safely synced across devices.
             </p>
+          </div>
+
+          {/* Instant Guest / Offline Access */}
+          <button
+            type="button"
+            onClick={onContinueAsGuest}
+            className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 active:scale-[0.98] text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+          >
+            <span>Try Without Account (Offline Mode)</span>
+            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </button>
+
+          <div className="flex items-center gap-3 text-xs text-slate-400 dark:text-slate-500">
+            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" aria-hidden="true" />
+            <span>or sign in for cloud sync</span>
+            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" aria-hidden="true" />
           </div>
 
           {/* Auth Card */}

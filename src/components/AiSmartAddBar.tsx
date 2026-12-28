@@ -5,6 +5,7 @@ import { SMART_ADD_EXAMPLES } from '../constants';
 import { formatCurrentLocalDateTime, formatDisplayDate, formatDisplayTime, formatINR } from '../utils/storage';
 import { CategoryIcon } from './CategoryIcon';
 import { getApiUrl } from '../utils/api';
+import { parseExpenseLocally } from '../utils/localExpenseParser';
 
 interface AiSmartAddBarProps {
   onQuickSave: (draft: ParsedExpenseDraft) => void;
@@ -21,17 +22,27 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
   async function handleParse(textToParse?: string) {
     const query = (textToParse ?? input).trim();
     if (!query) {
-      setError('Type an expense like "Paid 150 for chai and samosa via UPI".');
-      return;
-    }
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setError('Internet is off. Turn on Mobile Data or Wi-Fi for Smart Add, or add your expense manually below.');
+      setError('Type an expense like "chai aur samosa 150 upi".');
       return;
     }
 
     setError(null);
-    setIsLoading(true);
     setDraft(null);
+
+    // Offline-first: parse immediately on-device without waiting for internet
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const localDraft = parseExpenseLocally(query);
+      if (localDraft) {
+        setDraft(localDraft);
+      } else {
+        setError('Include an amount like "chai 20 cash" or "auto 80 upi".');
+      }
+      return;
+    }
+
+    setIsLoading(true);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4000);
 
     try {
       const response = await fetch(getApiUrl('/api/ai/parse-expense'), {
@@ -41,35 +52,43 @@ export function AiSmartAddBar({ onQuickSave, onEditDraft, compact = false }: AiS
           text: query,
           currentLocalDateTime: formatCurrentLocalDateTime(),
         }),
+        signal: controller.signal,
       });
 
       const data = (await response.json()) as Partial<ParsedExpenseDraft> & { error?: string };
-      if (!response.ok) {
-        setError(data.error || 'Could not parse this expense. Try adding details manually.');
-        return;
-      }
-
       if (
-        typeof data.amount !== 'number' ||
-        !data.category ||
-        !data.paymentMode ||
-        !data.dateTime
+        response.ok &&
+        typeof data.amount === 'number' &&
+        data.category &&
+        data.paymentMode &&
+        data.dateTime
       ) {
-        setError('Could not extract valid expense fields. Please try rephrasing.');
+        setDraft({
+          amount: data.amount,
+          category: data.category,
+          paymentMode: data.paymentMode,
+          note: data.note || query,
+          dateTime: data.dateTime,
+          summary: data.summary || '',
+        });
         return;
       }
 
-      setDraft({
-        amount: data.amount,
-        category: data.category,
-        paymentMode: data.paymentMode,
-        note: data.note || query,
-        dateTime: data.dateTime,
-        summary: data.summary || '',
-      });
+      const fallback = parseExpenseLocally(query);
+      if (fallback) {
+        setDraft(fallback);
+      } else {
+        setError(data.error || 'Include an amount like "chai 20 cash" or "auto 80 upi".');
+      }
     } catch {
-      setError('Network error while reading this entry. Please try again.');
+      const fallback = parseExpenseLocally(query);
+      if (fallback) {
+        setDraft(fallback);
+      } else {
+        setError('Include an amount like "chai 20 cash" or "auto 80 upi".');
+      }
     } finally {
+      window.clearTimeout(timer);
       setIsLoading(false);
     }
   }

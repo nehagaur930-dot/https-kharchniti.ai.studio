@@ -514,6 +514,33 @@ app.get('/download/feature-graphic.png', (_req: Request, res: Response) => {
   res.sendFile(filePath);
 });
 
+const SCREENSHOT_FILES: Record<string, string> = {
+  '1': 'screenshot-1-dashboard.png',
+  '2': 'screenshot-2-udhaar.png',
+  '3': 'screenshot-3-bills.png',
+};
+
+app.get('/download/screenshot-:num.png', (req: Request, res: Response) => {
+  const filename = SCREENSHOT_FILES[String(req.params.num)];
+  if (!filename) {
+    res.status(404).send('Screenshot not found.');
+    return;
+  }
+  const candidates = [
+    path.resolve(__dirname, 'public', filename),
+    path.resolve(__dirname, 'dist', filename),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    res.status(404).send('Screenshot file not found.');
+    return;
+  }
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(filePath);
+});
+
 async function startServer() {
   const isProduction =
     process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';

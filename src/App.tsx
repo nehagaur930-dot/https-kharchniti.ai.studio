@@ -25,7 +25,11 @@ import type {
   ToastMessage,
   UdhaarEntry,
 } from './types';
-import { generateSampleExpenses } from './constants';
+import {
+  generateSampleBills,
+  generateSampleExpenses,
+  generateSampleUdhaarEntries,
+} from './constants';
 import { buildInsightsPayload } from './utils/analytics';
 import {
   exportExpensesToCSV,
@@ -101,12 +105,25 @@ function createExpenseId(): string {
   return `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+const GUEST_UID = 'guest';
+const GUEST_MODE_KEY = 'kharchniti_guest_mode_v1';
+const GUEST_SEEDED_KEY = 'kharchniti_guest_seeded_v1';
+
+function loadGuestModeFlag(): boolean {
+  try {
+    return localStorage.getItem(GUEST_MODE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const { isOnline, checking: checkingNetwork, checkConnection } = useOnlineStatus();
   const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   const [welcomeAccepted, setWelcomeAccepted] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [guestMode, setGuestMode] = useState<boolean>(() => loadGuestModeFlag());
   const [user, setUser] = useState<User | null>(null);
   const [userVerified, setUserVerified] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
@@ -151,6 +168,46 @@ export default function App() {
     }, next.onUndo ? 5500 : 3200);
   }, []);
 
+  const isGuest = guestMode && !user;
+  const activeUid = user?.uid ?? (guestMode ? GUEST_UID : null);
+
+  const hydrateGuestWorkspace = useCallback(() => {
+    let seededAlready = false;
+    try {
+      seededAlready = localStorage.getItem(GUEST_SEEDED_KEY) === 'true';
+    } catch {
+      seededAlready = false;
+    }
+
+    const existingExpenses = loadExpenses();
+    const existingUdhaar = loadUdhaarEntries(GUEST_UID);
+    const existingBills = loadRecurringBills(GUEST_UID);
+
+    if (!seededAlready && existingExpenses.length === 0) {
+      const sampleExp = generateSampleExpenses();
+      const sampleUdhaar = generateSampleUdhaarEntries();
+      const sampleBills = generateSampleBills();
+      saveExpenses(sampleExp);
+      saveUdhaarEntries(GUEST_UID, sampleUdhaar);
+      saveRecurringBills(GUEST_UID, sampleBills);
+      try {
+        localStorage.setItem(GUEST_SEEDED_KEY, 'true');
+      } catch {
+        // Ignore storage error
+      }
+      setExpenses(sampleExp);
+      setUdhaarEntries(sampleUdhaar);
+      setRecurringBills(sampleBills);
+    } else {
+      setExpenses(existingExpenses);
+      setUdhaarEntries(existingUdhaar);
+      setRecurringBills(existingBills);
+    }
+    setMonthlyBudget(loadBudget());
+    setAccountName('Guest (On Device)');
+    setProfileReady(true);
+  }, []);
+
   // Auth listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
@@ -158,20 +215,44 @@ export default function App() {
       setUserVerified(Boolean(nextUser && (nextUser.emailVerified || nextUser.phoneNumber)));
       setAuthReady(true);
       if (!nextUser) {
-        setProfileReady(false);
-        setExpenses([]);
-        setUdhaarEntries([]);
-        setRecurringBills([]);
-        setAccountName('');
-        setLocalMigrationItems([]);
-        setInsightsReport(null);
+        if (loadGuestModeFlag()) {
+          setGuestMode(true);
+          hydrateGuestWorkspace();
+        } else {
+          setProfileReady(false);
+          setExpenses([]);
+          setUdhaarEntries([]);
+          setRecurringBills([]);
+          setAccountName('');
+          setLocalMigrationItems([]);
+          setInsightsReport(null);
+        }
       } else {
+        setGuestMode(false);
+        try {
+          localStorage.removeItem(GUEST_MODE_KEY);
+        } catch {
+          // Ignore storage error
+        }
         setUdhaarEntries(loadUdhaarEntries(nextUser.uid));
         setRecurringBills(loadRecurringBills(nextUser.uid));
       }
     });
     return unsubscribe;
-  }, []);
+  }, [hydrateGuestWorkspace]);
+
+  const handleEnterGuestMode = useCallback(() => {
+    try {
+      localStorage.setItem(GUEST_MODE_KEY, 'true');
+    } catch {
+      // Ignore storage error
+    }
+    setGuestMode(true);
+    setOfflineDismissed(true);
+    setWelcomeAccepted(true);
+    hydrateGuestWorkspace();
+    showToast({ message: 'Using KharchNiti offline — sample demo loaded', variant: 'success' });
+  }, [hydrateGuestWorkspace, showToast]);
 
   // Reset offline prompt dismissal whenever connectivity changes
   useEffect(() => {
@@ -337,16 +418,20 @@ export default function App() {
 
   const handleSaveExpense = useCallback(
     (data: Omit<Expense, 'id' | 'createdAt'>, existingId?: string) => {
-      if (!user) return;
+      if (!activeUid) return;
 
       if (existingId) {
-        setExpenses((prev) =>
-          prev.map((item) => (item.id === existingId ? { ...item, ...data } : item)),
-        );
-        void updateCloudExpense(user.uid, existingId, data).catch((err) => {
-          showToast({ message: 'Could not update expense in cloud.', variant: 'error' });
-          console.error(err);
+        setExpenses((prev) => {
+          const next = prev.map((item) => (item.id === existingId ? { ...item, ...data } : item));
+          if (isGuest) saveExpenses(next);
+          return next;
         });
+        if (!isGuest && user) {
+          void updateCloudExpense(user.uid, existingId, data).catch((err) => {
+            showToast({ message: 'Could not update expense in cloud.', variant: 'error' });
+            console.error(err);
+          });
+        }
         showToast({ message: `Updated ${formatINR(data.amount)} expense`, variant: 'success' });
       } else {
         const created: Expense = {
@@ -355,11 +440,17 @@ export default function App() {
           createdAt: new Date().toISOString(),
           isSample: false,
         };
-        setExpenses((prev) => [created, ...prev]);
-        void createCloudExpense(user.uid, created).catch((err) => {
-          showToast({ message: 'Could not save expense to cloud.', variant: 'error' });
-          console.error(err);
+        setExpenses((prev) => {
+          const next = [created, ...prev];
+          if (isGuest) saveExpenses(next);
+          return next;
         });
+        if (!isGuest && user) {
+          void createCloudExpense(user.uid, created).catch((err) => {
+            showToast({ message: 'Could not save expense to cloud.', variant: 'error' });
+            console.error(err);
+          });
+        }
         showToast({
           message: `Added ${formatINR(created.amount)} for ${created.note || created.category}`,
           variant: 'success',
@@ -368,7 +459,7 @@ export default function App() {
       setEditingExpense(null);
       setDraftForForm(null);
     },
-    [user, showToast],
+    [activeUid, isGuest, user, showToast],
   );
 
   const handleQuickSaveDraft = useCallback(
@@ -399,25 +490,37 @@ export default function App() {
 
   const handleDeleteExpense = useCallback(
     (expense: Expense) => {
-      if (!user) return;
-      const uid = user.uid;
-      setExpenses((prev) => prev.filter((item) => item.id !== expense.id));
-      void deleteCloudExpense(uid, expense.id).catch((err) => {
-        showToast({ message: 'Could not delete expense from cloud.', variant: 'error' });
-        console.error(err);
+      if (!activeUid) return;
+      const uid = user?.uid ?? null;
+      setExpenses((prev) => {
+        const next = prev.filter((item) => item.id !== expense.id);
+        if (isGuest) saveExpenses(next);
+        return next;
       });
+      if (!isGuest && uid) {
+        void deleteCloudExpense(uid, expense.id).catch((err) => {
+          showToast({ message: 'Could not delete expense from cloud.', variant: 'error' });
+          console.error(err);
+        });
+      }
       showToast({
         message: `Deleted ${formatINR(expense.amount)} (${expense.note || expense.category})`,
         undoLabel: 'Undo',
         onUndo: () => {
-          setExpenses((prev) => [expense, ...prev]);
-          void createCloudExpense(uid, expense).catch((err) => {
-            console.error(err);
+          setExpenses((prev) => {
+            const next = [expense, ...prev];
+            if (isGuest) saveExpenses(next);
+            return next;
           });
+          if (!isGuest && uid) {
+            void createCloudExpense(uid, expense).catch((err) => {
+              console.error(err);
+            });
+          }
         },
       });
     },
-    [user, showToast],
+    [activeUid, isGuest, user, showToast],
   );
 
   const handleOpenAddModal = useCallback(() => {
@@ -433,46 +536,87 @@ export default function App() {
   }, []);
 
   const handleToggleSampleData = useCallback(() => {
-    if (!user) return;
-    const uid = user.uid;
+    if (!activeUid) return;
+    const uid = user?.uid ?? null;
 
     if (sampleActive) {
       const sampleIds = expenses
         .filter((item) => item.isSample || item.id.startsWith('sample-'))
         .map((item) => item.id);
-      setExpenses((prev) => prev.filter((item) => !(item.isSample || item.id.startsWith('sample-'))));
-      setInsightsReport(null);
-      void deleteCloudExpensesBatch(uid, sampleIds).catch((err) => {
-        showToast({ message: 'Could not remove sample data.', variant: 'error' });
-        console.error(err);
+      setExpenses((prev) => {
+        const next = prev.filter((item) => !(item.isSample || item.id.startsWith('sample-')));
+        if (isGuest) saveExpenses(next);
+        return next;
       });
+      setUdhaarEntries((prev) => {
+        const next = prev.filter((item) => !item.id.startsWith('sample-'));
+        saveUdhaarEntries(activeUid, next);
+        return next;
+      });
+      setRecurringBills((prev) => {
+        const next = prev.filter((item) => !item.id.startsWith('sample-'));
+        saveRecurringBills(activeUid, next);
+        return next;
+      });
+      setInsightsReport(null);
+      if (!isGuest && uid) {
+        void deleteCloudExpensesBatch(uid, sampleIds).catch((err) => {
+          showToast({ message: 'Could not remove sample data.', variant: 'error' });
+          console.error(err);
+        });
+      }
       showToast({ message: 'Removed sample data' });
     } else {
       const sample = generateSampleExpenses();
+      const sampleUdhaar = generateSampleUdhaarEntries();
+      const sampleBills = generateSampleBills();
       setExpenses((prev) => {
         const nonSample = prev.filter((item) => !(item.isSample || item.id.startsWith('sample-')));
-        return [...sample, ...nonSample];
+        const next = [...sample, ...nonSample];
+        if (isGuest) saveExpenses(next);
+        return next;
       });
-      void saveCloudExpensesBatch(uid, sample).catch((err) => {
-        showToast({ message: 'Could not load sample data.', variant: 'error' });
-        console.error(err);
+      setUdhaarEntries((prev) => {
+        const nonSample = prev.filter((item) => !item.id.startsWith('sample-'));
+        const next = [...sampleUdhaar, ...nonSample];
+        saveUdhaarEntries(activeUid, next);
+        return next;
       });
-      showToast({ message: `Loaded ${sample.length} sample expenses`, variant: 'success' });
+      setRecurringBills((prev) => {
+        const nonSample = prev.filter((item) => !item.id.startsWith('sample-'));
+        const next = [...sampleBills, ...nonSample];
+        saveRecurringBills(activeUid, next);
+        return next;
+      });
+      if (!isGuest && uid) {
+        void saveCloudExpensesBatch(uid, sample).catch((err) => {
+          showToast({ message: 'Could not load sample data.', variant: 'error' });
+          console.error(err);
+        });
+      }
+      showToast({ message: 'Loaded sample expenses, Udhaar & bills', variant: 'success' });
     }
-  }, [user, sampleActive, expenses, showToast]);
+  }, [activeUid, isGuest, user, sampleActive, expenses, showToast]);
 
   const handleClearAllData = useCallback(() => {
-    if (!user) return;
+    if (!activeUid) return;
     const ids = expenses.map((e) => e.id);
     setExpenses([]);
+    setUdhaarEntries([]);
+    setRecurringBills([]);
+    saveUdhaarEntries(activeUid, []);
+    saveRecurringBills(activeUid, []);
+    if (isGuest) saveExpenses([]);
     setInsightsReport(null);
     setInsightsError(null);
-    void deleteCloudExpensesBatch(user.uid, ids).catch((err) => {
-      showToast({ message: 'Could not clear all cloud data.', variant: 'error' });
-      console.error(err);
-    });
-    showToast({ message: 'All expense data cleared' });
-  }, [user, expenses, showToast]);
+    if (!isGuest && user) {
+      void deleteCloudExpensesBatch(user.uid, ids).catch((err) => {
+        showToast({ message: 'Could not clear all cloud data.', variant: 'error' });
+        console.error(err);
+      });
+    }
+    showToast({ message: 'All data cleared' });
+  }, [activeUid, isGuest, user, expenses, showToast]);
 
   const handleExportCsv = useCallback(() => {
     if (expenses.length === 0) {
@@ -485,7 +629,7 @@ export default function App() {
 
   const handleAddUdhaarEntries = useCallback(
     (newItems: Array<Omit<UdhaarEntry, 'id' | 'createdAt'>>) => {
-      if (!user) return;
+      if (!activeUid) return;
       const nowIso = new Date().toISOString();
       const created: UdhaarEntry[] = newItems.map((item) => ({
         ...item,
@@ -494,7 +638,7 @@ export default function App() {
       }));
       setUdhaarEntries((prev) => {
         const next = [...created, ...prev];
-        saveUdhaarEntries(user.uid, next);
+        saveUdhaarEntries(activeUid, next);
         return next;
       });
       showToast({
@@ -505,39 +649,39 @@ export default function App() {
         variant: 'success',
       });
     },
-    [user, showToast],
+    [activeUid, showToast],
   );
 
   const handleToggleUdhaarSettle = useCallback(
     (id: string) => {
-      if (!user) return;
+      if (!activeUid) return;
       setUdhaarEntries((prev) => {
         const next = prev.map((item) =>
           item.id === id ? { ...item, settled: !item.settled } : item,
         );
-        saveUdhaarEntries(user.uid, next);
+        saveUdhaarEntries(activeUid, next);
         return next;
       });
     },
-    [user],
+    [activeUid],
   );
 
   const handleDeleteUdhaar = useCallback(
     (id: string) => {
-      if (!user) return;
+      if (!activeUid) return;
       setUdhaarEntries((prev) => {
         const next = prev.filter((item) => item.id !== id);
-        saveUdhaarEntries(user.uid, next);
+        saveUdhaarEntries(activeUid, next);
         return next;
       });
       showToast({ message: 'Udhaar entry removed' });
     },
-    [user, showToast],
+    [activeUid, showToast],
   );
 
   const handleAddBill = useCallback(
     (bill: Omit<RecurringBill, 'id' | 'paidMonths' | 'createdAt'>) => {
-      if (!user) return;
+      if (!activeUid) return;
       const created: RecurringBill = {
         ...bill,
         id: createExpenseId(),
@@ -546,17 +690,17 @@ export default function App() {
       };
       setRecurringBills((prev) => {
         const next = [...prev, created];
-        saveRecurringBills(user.uid, next);
+        saveRecurringBills(activeUid, next);
         return next;
       });
       showToast({ message: `Added monthly bill: ${created.title}`, variant: 'success' });
     },
-    [user, showToast],
+    [activeUid, showToast],
   );
 
   const handleToggleBillPaid = useCallback(
     (id: string) => {
-      if (!user) return;
+      if (!activeUid) return;
       const monthKey = formatCurrentLocalDateTime().slice(0, 7);
       setRecurringBills((prev) => {
         const next = prev.map((bill) => {
@@ -569,36 +713,36 @@ export default function App() {
               : [...bill.paidMonths, monthKey],
           };
         });
-        saveRecurringBills(user.uid, next);
+        saveRecurringBills(activeUid, next);
         return next;
       });
     },
-    [user],
+    [activeUid],
   );
 
   const handleDeleteBill = useCallback(
     (id: string) => {
-      if (!user) return;
+      if (!activeUid) return;
       setRecurringBills((prev) => {
         const next = prev.filter((b) => b.id !== id);
-        saveRecurringBills(user.uid, next);
+        saveRecurringBills(activeUid, next);
         return next;
       });
       showToast({ message: 'Monthly bill removed' });
     },
-    [user, showToast],
+    [activeUid, showToast],
   );
 
   const handleLogBillAsExpense = useCallback(
     (bill: RecurringBill) => {
-      if (!user) return;
+      if (!activeUid) return;
       const monthKey = formatCurrentLocalDateTime().slice(0, 7);
       if (!bill.paidMonths.includes(monthKey)) {
         setRecurringBills((prev) => {
           const next = prev.map((b) =>
             b.id === bill.id ? { ...b, paidMonths: [...b.paidMonths, monthKey] } : b,
           );
-          saveRecurringBills(user.uid, next);
+          saveRecurringBills(activeUid, next);
           return next;
         });
       }
@@ -610,10 +754,22 @@ export default function App() {
         note: `${bill.title} (monthly bill)`,
       });
     },
-    [user, handleSaveExpense],
+    [activeUid, handleSaveExpense],
   );
 
   const handleSignOut = useCallback(async () => {
+    if (isGuest) {
+      try {
+        localStorage.removeItem(GUEST_MODE_KEY);
+      } catch {
+        // Ignore storage error
+      }
+      setGuestMode(false);
+      setProfileReady(false);
+      setView('dashboard');
+      setModalOpen(false);
+      return;
+    }
     try {
       await signOut(auth);
       setView('dashboard');
@@ -621,20 +777,61 @@ export default function App() {
     } catch {
       showToast({ message: 'Could not sign out right now. Please try again.', variant: 'error' });
     }
-  }, [showToast]);
+  }, [isGuest, showToast]);
 
   const handleGenerateInsights = useCallback(async () => {
     if (expenses.length === 0) {
       setInsightsError('Add at least one expense before generating spending insights.');
       return;
     }
+
+    const buildLocalInsights = (): AiInsightsReport => {
+      const payload = buildInsightsPayload(expenses, monthlyBudget);
+      const topCat = payload.categoryBreakdown[0];
+      const topMode = payload.paymentBreakdown[0];
+      const usedPct = monthlyBudget > 0 ? Math.round((payload.monthTotal / monthlyBudget) * 100) : 0;
+      const safeDaily = Math.max(0, Math.round((monthlyBudget - payload.monthTotal) / Math.max(1, payload.daysRemaining)));
+
+      const items: AiInsightsReport['insights'] = [];
+      if (topCat) {
+        items.push({
+          title: `${topCat.category} leads your spending (${topCat.sharePercent}%)`,
+          detail: `You spent ${formatINR(topCat.total)} across ${topCat.entries} ${topCat.entries === 1 ? 'entry' : 'entries'} in ${topCat.category}.`,
+          action: `Setting a weekly cap for ${topCat.category} can free up extra savings.`,
+          tone: topCat.sharePercent > 45 ? 'warning' : 'info',
+        });
+      }
+      if (topMode) {
+        items.push({
+          title: `Most payments via ${topMode.mode}`,
+          detail: `${topMode.mode} accounts for ${formatINR(topMode.total)} of your logged expenses.`,
+          action: 'Review small repeat payments once a week to spot hidden leaks.',
+          tone: 'info',
+        });
+      }
+      items.push({
+        title: usedPct > 90 ? 'Monthly budget nearly used' : usedPct >= 70 ? 'Watch your spending pace' : 'Budget pace looks healthy',
+        detail: `You have used ${usedPct}% of ${formatINR(monthlyBudget)} with ${payload.daysRemaining} days remaining this month.`,
+        action: `Keep daily spending near ${formatINR(safeDaily)}/day to stay comfortably within budget.`,
+        tone: usedPct > 90 ? 'warning' : usedPct >= 70 ? 'info' : 'positive',
+      });
+
+      return {
+        headline: usedPct > 100
+          ? `Over monthly limit by ${formatINR(payload.monthTotal - monthlyBudget)}`
+          : `You have ${formatINR(Math.max(0, monthlyBudget - payload.monthTotal))} left this month`,
+        insights: items,
+        generatedAt: new Date().toISOString(),
+      };
+    };
+
+    setInsightsError(null);
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      const msg = 'Internet is off. Turn on Mobile Data or Wi-Fi to generate spending insights.';
-      setInsightsError(msg);
-      showToast({ message: msg, variant: 'error' });
+      setInsightsReport(buildLocalInsights());
+      showToast({ message: 'Generated spending summary offline', variant: 'success' });
       return;
     }
-    setInsightsError(null);
+
     setInsightsLoading(true);
     try {
       const payload = buildInsightsPayload(expenses, monthlyBudget);
@@ -644,10 +841,8 @@ export default function App() {
         body: JSON.stringify(payload),
       });
       const data = (await response.json()) as AiInsightsReport & { error?: string };
-      if (!response.ok) {
-        const msg = data.error || 'Could not generate insights right now.';
-        setInsightsError(msg);
-        showToast({ message: msg, variant: 'error' });
+      if (!response.ok || !Array.isArray(data.insights)) {
+        setInsightsReport(buildLocalInsights());
         return;
       }
       setInsightsReport({
@@ -656,9 +851,7 @@ export default function App() {
         generatedAt: data.generatedAt || new Date().toISOString(),
       });
     } catch {
-      const msg = 'Could not connect. Check Mobile Data or Wi-Fi and try again.';
-      setInsightsError(msg);
-      showToast({ message: msg, variant: 'error' });
+      setInsightsReport(buildLocalInsights());
     } finally {
       setInsightsLoading(false);
     }
@@ -691,21 +884,26 @@ export default function App() {
     );
   }
 
-  // Dedicated Turn-On-Internet screen when launched offline
-  if (!isOnline && !offlineDismissed) {
-    const hasCachedSession = Boolean(user && userVerified);
+  // Dedicated Turn-On-Internet screen when launched offline without Guest Mode
+  if (!isOnline && !offlineDismissed && !isGuest) {
     return (
       <OfflinePromptCard
         checking={checkingNetwork}
         onRetry={handleRetryConnection}
-        canContinueOffline={hasCachedSession}
-        onContinueOffline={() => setOfflineDismissed(true)}
+        canContinueOffline={true}
+        onContinueOffline={() => {
+          if (user && userVerified) {
+            setOfflineDismissed(true);
+          } else {
+            handleEnterGuestMode();
+          }
+        }}
       />
     );
   }
 
   // Initial auth loading gate
-  if (!authReady || (user && userVerified && !profileReady)) {
+  if (!isGuest && (!authReady || (user && userVerified && !profileReady))) {
     return (
       <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center gap-3 p-6">
         <img src="/pwa-192x192.png" alt="KharchNiti logo" className="w-12 h-12 rounded-2xl" />
@@ -717,8 +915,8 @@ export default function App() {
     );
   }
 
-  // Signed-out Login Page
-  if (!user) {
+  // Signed-out Login Page (offers instant Guest / Offline Mode too)
+  if (!user && !isGuest) {
     return (
       <>
         <OfflineBanner
@@ -726,13 +924,17 @@ export default function App() {
           checking={checkingNetwork}
           onRetry={handleRetryConnection}
         />
-        <LoginView theme={theme} onToggleTheme={handleToggleTheme} />
+        <LoginView
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onContinueAsGuest={handleEnterGuestMode}
+        />
       </>
     );
   }
 
   // Email verification gate for newly registered Email/Password accounts
-  if (!userVerified) {
+  if (user && !userVerified) {
     return (
       <>
         <OfflineBanner
@@ -751,9 +953,13 @@ export default function App() {
     );
   }
 
-  const displayAccountName =
-    accountName || user.displayName || user.email?.split('@')[0] || user.phoneNumber || 'KharchNiti User';
-  const accountContact = user.email || user.phoneNumber || 'Signed in';
+  const displayAccountName = isGuest
+    ? 'Guest Mode'
+    : accountName || user?.displayName || user?.email?.split('@')[0] || user?.phoneNumber || 'KharchNiti User';
+  const accountContact = isGuest
+    ? 'Saved on this device'
+    : user?.email || user?.phoneNumber || 'Signed in';
+  const accountPhotoUrl = isGuest ? null : user?.photoURL ?? null;
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-x-clip">
@@ -826,9 +1032,9 @@ export default function App() {
 
           <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 px-2">
             <div className="flex items-center gap-2.5 py-1.5 min-w-0">
-              {user.photoURL ? (
+              {accountPhotoUrl ? (
                 <img
-                  src={user.photoURL}
+                  src={accountPhotoUrl}
                   alt={displayAccountName}
                   className="w-8 h-8 rounded-full object-cover shrink-0"
                   referrerPolicy="no-referrer"
@@ -849,9 +1055,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                aria-label="Sign out"
-                title="Sign out"
-                className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                aria-label={isGuest ? 'Sign in' : 'Sign out'}
+                title={isGuest ? 'Sign in for cloud sync' : 'Sign out'}
+                className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -1024,7 +1230,7 @@ export default function App() {
               onClearAllData={handleClearAllData}
               accountName={displayAccountName}
               accountContact={accountContact}
-              accountPhotoUrl={user.photoURL}
+              accountPhotoUrl={accountPhotoUrl}
               onSignOut={() => void handleSignOut()}
               bills={recurringBills}
               onAddBill={handleAddBill}

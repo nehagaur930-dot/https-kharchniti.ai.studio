@@ -130,3 +130,81 @@ export function generateSampleExpenses(): Expense[] {
     };
   });
 }
+
+export function generateSampleUdhaarEntries(): import('./types').UdhaarEntry[] {
+  const toDateKey = (daysAgo: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const nowIso = new Date().toISOString();
+  return [
+    {
+      id: 'sample-udhaar-1',
+      person: 'Rahul',
+      amount: 300,
+      direction: 'gave',
+      note: 'Pizza night (₹900 ÷ 3)',
+      date: toDateKey(1),
+      settled: false,
+      createdAt: nowIso,
+    },
+    {
+      id: 'sample-udhaar-2',
+      person: 'Aman',
+      amount: 450,
+      direction: 'gave',
+      note: 'Movie ticket split',
+      date: toDateKey(3),
+      settled: false,
+      createdAt: nowIso,
+    },
+    {
+      id: 'sample-udhaar-3',
+      person: 'Priya',
+      amount: 220,
+      direction: 'borrowed',
+      note: 'Auto & chai share',
+      date: toDateKey(2),
+      settled: false,
+      createdAt: nowIso,
+    },
+  ];
+}
+
+export function generateSampleBills(): import('./types').RecurringBill[] {
+  const monthKey = toLocalDateTimeString(0, 10, 0).slice(0, 7);
+  const nowIso = new Date().toISOString();
+  return [
+    {
+      id: 'sample-bill-1',
+      title: 'Room Rent',
+      amount: 4500,
+      category: 'Bills',
+      paymentMode: 'Bank',
+      dueDay: 5,
+      paidMonths: [monthKey],
+      createdAt: nowIso,
+    },
+    {
+      id: 'sample-bill-2',
+      title: 'Wi-Fi Broadband',
+      amount: 799,
+      category: 'Bills',
+      paymentMode: 'UPI',
+      dueDay: 18,
+      paidMonths: [],
+      createdAt: nowIso,
+    },
+    {
+      id: 'sample-bill-3',
+      title: 'Mobile Recharge',
+      amount: 299,
+      category: 'Bills',
+      paymentMode: 'UPI',
+      dueDay: 24,
+      paidMonths: [],
+      createdAt: nowIso,
+    },
+  ];
+}
