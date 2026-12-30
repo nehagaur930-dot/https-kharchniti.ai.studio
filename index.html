@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>KharchNiti – Daily Expense &amp; Budget Tracker</title>
+    <title>KharchNiti – Expense, Udhaar &amp; Budget Finance App</title>
     <meta
       name="description"
-      content="Track daily expenses with bilingual Hinglish Smart Add, manage Udhaar and group bill splits, follow safe-to-spend streaks, and track fixed monthly bills offline with KharchNiti."
+      content="KharchNiti (KharchaNiti / Kharch Niti) is a free Indian finance app with offline Hinglish Smart Add, Udhaar bill split, streaks &amp; fixed bills."
     />
     <meta name="application-name" content="KharchNiti" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="google-site-verification" content="ktNOdtUZawwUi5-nJMFw-tQoFbm_NcUi5f9Zb_FACC4" />
     <meta name="google-site-verification" content="cxb6A3XONvJ9JntHSWcRWsLo1X2Bf74eFeL4ixtkm1o" />
-    <meta name="keywords" content="KharchNiti, KharchaNiti, Kharcha Niti, Kharch Niti, Sachin Gaud, daily expense tracker, budget tracker India, UPI expense log, monthly budget planner, hisab kitab app" />
+    <meta name="keywords" content="KharchNiti, KharchaNiti, Kharch Niti, Kharcha Niti, KharchNiti app, finance app India, free finance app, daily expense tracker, budget tracker India, Udhaar app, bill split app, UPI expense log, monthly budget planner, hisab kitab app, Sachin Gaud" />
 
     <!-- PWA & Mobile App Meta -->
     <meta name="theme-color" content="#059669" />
@@ -21,46 +21,91 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="KharchNiti" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- OpenGraph Social Card -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content="KharchNiti" />
-    <meta property="og:title" content="KharchNiti – Daily Expense &amp; Budget Tracker" />
+    <meta property="og:title" content="KharchNiti – Expense, Udhaar &amp; Budget Finance App" />
     <meta
       property="og:description"
-      content="Bilingual Hinglish Smart Add, Udhaar &amp; group bill splits, daily safe-to-spend streaks, and fixed monthly bills — built for Indian Rupees and works offline."
+      content="KharchNiti (KharchaNiti / Kharch Niti) is a free Indian finance app with offline Hinglish Smart Add, Udhaar bill split, streaks &amp; fixed bills."
     />
     <meta property="og:image" content="/og-card.png" />
-    <meta property="og:image:alt" content="KharchNiti – Daily Expense &amp; Budget Tracker" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KharchNiti – Expense, Udhaar and Budget Finance App Logo" />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="KharchNiti – Daily Expense &amp; Budget Tracker" />
+    <meta name="twitter:title" content="KharchNiti – Expense, Udhaar &amp; Budget Finance App" />
     <meta
       name="twitter:description"
-      content="Bilingual Hinglish Smart Add, Udhaar &amp; group bill splits, daily safe-to-spend streaks, and fixed monthly bills — built for Indian Rupees and works offline."
+      content="KharchNiti (KharchaNiti / Kharch Niti) is a free Indian finance app with offline Hinglish Smart Add, Udhaar bill split, streaks &amp; fixed bills."
     />
     <meta name="twitter:image" content="/og-card.png" />
 
-    <!-- Schema.org Structured Data -->
+    <!-- Schema.org Structured Data (Site Name, Logo, Finance App) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "KharchNiti",
-        "alternateName": ["KharchaNiti", "Kharcha Niti", "Kharch Niti", "KharchNiti Expense Tracker"],
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "All",
-        "description": "Track daily expenses with bilingual Hinglish Smart Add, manage Udhaar and group bill splits, follow safe-to-spend streaks, and track fixed monthly bills offline with KharchNiti.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "INR"
-        }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "KharchNiti",
+            "alternateName": ["KharchaNiti", "Kharch Niti", "Kharcha Niti", "KharchNiti App"],
+            "url": "/",
+            "inLanguage": ["en-IN", "hi-IN"]
+          },
+          {
+            "@type": "Organization",
+            "name": "KharchNiti",
+            "alternateName": ["KharchaNiti", "Kharch Niti", "Kharcha Niti"],
+            "url": "/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "/pwa-512x512.png",
+              "width": 512,
+              "height": 512,
+              "caption": "KharchNiti Finance App Logo"
+            },
+            "founder": {
+              "@type": "Person",
+              "name": "Sachin Gaud"
+            }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "KharchNiti",
+            "alternateName": ["KharchaNiti", "Kharch Niti", "Kharcha Niti", "KharchNiti Expense Tracker"],
+            "url": "/",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Android, Web",
+            "softwareVersion": "2.0",
+            "inLanguage": ["en-IN", "hi-IN"],
+            "image": "/pwa-512x512.png",
+            "screenshot": [
+              "/screenshot-1-dashboard.png",
+              "/screenshot-2-udhaar.png",
+              "/screenshot-3-bills.png"
+            ],
+            "downloadUrl": "/download/kharchniti.apk",
+            "author": {
+              "@type": "Person",
+              "name": "Sachin Gaud"
+            },
+            "description": "Free Indian personal finance app with offline Hinglish Smart Add, Udhaar and group bill splits, safe-to-spend streaks, and fixed monthly bills planner.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            }
+          }
+        ]
       }
     </script>
 
@@ -84,8 +129,10 @@
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
     <noscript>
-      <div style="padding:24px;font-family:sans-serif;text-align:center;">
-        Please enable JavaScript in your browser to use KharchNiti.
+      <div style="padding:24px;font-family:sans-serif;text-align:center;max-width:560px;margin:0 auto;">
+        <img src="/pwa-512x512.png" alt="KharchNiti Logo" width="72" height="72" style="border-radius:18px;" />
+        <h1>KharchNiti – Expense, Udhaar &amp; Budget Finance App</h1>
+        <p>KharchNiti (also searched as KharchaNiti or Kharch Niti) is a free Indian finance app with offline Hinglish Smart Add, Udhaar bill splits, safe-to-spend streaks, and fixed monthly bills. Enable JavaScript to launch the web app or <a href="/download">download the Android APK</a>.</p>
       </div>
     </noscript>
     <div id="root">

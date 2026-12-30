@@ -378,6 +378,25 @@ function escapeXmlAndHtmlAttr(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function injectAbsoluteSeoUrls(html: string, origin: string, canonicalPath: string): string {
+  const canonicalUrl = `${origin}${canonicalPath}`;
+  return html
+    .replaceAll('content="/og-card.png"', `content="${origin}/og-card.png"`)
+    .replaceAll('content="/pwa-512x512.png"', `content="${origin}/pwa-512x512.png"`)
+    .replaceAll('"url": "/"', `"url": "${origin}/"`)
+    .replaceAll('"url": "/download"', `"url": "${origin}/download"`)
+    .replaceAll('"url": "/pwa-512x512.png"', `"url": "${origin}/pwa-512x512.png"`)
+    .replaceAll('"image": "/pwa-512x512.png"', `"image": "${origin}/pwa-512x512.png"`)
+    .replaceAll('"/screenshot-1-dashboard.png"', `"${origin}/screenshot-1-dashboard.png"`)
+    .replaceAll('"/screenshot-2-udhaar.png"', `"${origin}/screenshot-2-udhaar.png"`)
+    .replaceAll('"/screenshot-3-bills.png"', `"${origin}/screenshot-3-bills.png"`)
+    .replaceAll('"downloadUrl": "/download/kharchniti.apk"', `"downloadUrl": "${origin}/download/kharchniti.apk"`)
+    .replace(
+      '</head>',
+      `    <link rel="canonical" href="${canonicalUrl}" />\n    <meta property="og:url" content="${canonicalUrl}" />\n  </head>`,
+    );
+}
+
 app.get('/robots.txt', (req: Request, res: Response) => {
   const origin = resolvePublicOrigin(req);
   res
@@ -389,18 +408,49 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
   const origin = escapeXmlAndHtmlAttr(resolvePublicOrigin(req));
   const today = new Date().toISOString().slice(0, 10);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>${origin}/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>${origin}/pwa-512x512.png</image:loc>
+      <image:title>KharchNiti Logo</image:title>
+      <image:caption>KharchNiti (KharchaNiti / Kharch Niti) Finance App Logo</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>${origin}/og-card.png</image:loc>
+      <image:title>KharchNiti Finance App</image:title>
+    </image:image>
   </url>
   <url>
     <loc>${origin}/download</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>${origin}/pwa-512x512.png</image:loc>
+      <image:title>KharchNiti Android App Icon</image:title>
+      <image:caption>Official KharchNiti (KharchaNiti / Kharch Niti) App Logo</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>${origin}/feature-graphic-1024x500.png</image:loc>
+      <image:title>KharchNiti Feature Banner</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>${origin}/screenshot-1-dashboard.png</image:loc>
+      <image:title>KharchNiti Dashboard &amp; Safe-to-Spend Streak</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>${origin}/screenshot-2-udhaar.png</image:loc>
+      <image:title>KharchNiti Udhaar &amp; Group Bill Split</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>${origin}/screenshot-3-bills.png</image:loc>
+      <image:title>KharchNiti Fixed Monthly Bills Planner</image:title>
+    </image:image>
   </url>
   <url>
     <loc>${origin}/privacy.html</loc>
@@ -425,14 +475,7 @@ app.get(['/download', '/download.html'], (req: Request, res: Response) => {
   }
   const origin = escapeXmlAndHtmlAttr(resolvePublicOrigin(req));
   const rawHtml = fs.readFileSync(filePath, 'utf8');
-  const injected = rawHtml
-    .replaceAll('content="/pwa-512x512.png"', `content="${origin}/pwa-512x512.png"`)
-    .replaceAll('"image": "/pwa-512x512.png"', `"image": "${origin}/pwa-512x512.png"`)
-    .replaceAll('"downloadUrl": "/download/kharchniti.apk"', `"downloadUrl": "${origin}/download/kharchniti.apk"`)
-    .replace(
-      '</head>',
-      `    <link rel="canonical" href="${origin}/download" />\n    <meta property="og:url" content="${origin}/download" />\n  </head>`,
-    );
+  const injected = injectAbsoluteSeoUrls(rawHtml, origin, '/download');
   res.setHeader('Cache-Control', 'no-cache');
   res.type('html').send(injected);
 });
@@ -595,10 +638,7 @@ async function startServer() {
         }
         const origin = escapeXmlAndHtmlAttr(resolvePublicOrigin(req));
         const baseHtml = fs.readFileSync(indexHtmlPath, 'utf8');
-        const injected = baseHtml.replace(
-          '</head>',
-          `    <link rel="canonical" href="${origin}/" />\n    <meta property="og:url" content="${origin}/" />\n  </head>`,
-        );
+        const injected = injectAbsoluteSeoUrls(baseHtml, origin, '/');
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.type('html').send(injected);
       });

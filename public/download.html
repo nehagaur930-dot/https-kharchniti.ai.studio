@@ -3,64 +3,141 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Download KharchNiti APK – Free Daily Expense &amp; Budget Tracker</title>
+    <title>KharchNiti (Kharcha Niti) – Free Finance App APK</title>
     <meta
       name="description"
-      content="Download KharchNiti APK for Android free. Track daily expenses in English or Hinglish, manage monthly budgets, view spending charts, and use offline without Chrome."
+      content="Download KharchNiti (KharchaNiti / Kharch Niti) Android finance app free. Track daily expenses, Udhaar bill splits, safe-to-spend &amp; fixed bills offline."
     />
     <meta
       name="keywords"
-      content="KharchNiti APK, KharchNiti download, Kharcha Niti app download, Kharch Niti Android app, Sachin Gaud, daily expense tracker APK India, budget tracker app free"
+      content="KharchNiti, KharchaNiti, Kharch Niti, Kharcha Niti, KharchNiti APK, KharchNiti download, free finance app India, daily expense tracker APK, Udhaar app, budget tracker app free, Sachin Gaud"
     />
-    <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="KharchNiti" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#059669" />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- OpenGraph Social Preview with App Logo -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content="KharchNiti" />
-    <meta property="og:title" content="Download KharchNiti App (Android APK)" />
+    <meta property="og:title" content="KharchNiti (Kharcha Niti) – Free Finance App APK" />
     <meta
       property="og:description"
-      content="Free daily expense &amp; budget tracker for Android. Fast, lightweight, offline-ready, and zero ads."
+      content="Download KharchNiti (KharchaNiti / Kharch Niti) Android finance app free. Track daily expenses, Udhaar bill splits, safe-to-spend &amp; fixed bills offline."
     />
     <meta property="og:image" content="/pwa-512x512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
     <meta property="og:image:alt" content="KharchNiti App Logo" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Download KharchNiti App (Android APK)" />
+    <meta name="twitter:title" content="KharchNiti (Kharcha Niti) – Free Finance App APK" />
     <meta
       name="twitter:description"
-      content="Free daily expense &amp; budget tracker for Android. Fast, offline-ready, and zero ads."
+      content="Download KharchNiti (KharchaNiti / Kharch Niti) Android finance app free. Track daily expenses, Udhaar bill splits, safe-to-spend &amp; fixed bills offline."
     />
     <meta name="twitter:image" content="/pwa-512x512.png" />
 
-    <!-- Schema.org SoftwareApplication for Google Search -->
+    <!-- Schema.org Structured Data (Site Name, Logo, SoftwareApplication & FAQPage) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "KharchNiti",
-        "alternateName": ["KharchaNiti", "Kharcha Niti", "Kharch Niti"],
-        "operatingSystem": "Android",
-        "applicationCategory": "FinanceApplication",
-        "image": "/pwa-512x512.png",
-        "downloadUrl": "/download/kharchniti.apk",
-        "softwareVersion": "1.0",
-        "author": {
-          "@type": "Person",
-          "name": "Sachin Gaud"
-        },
-        "description": "Free daily expense and budget tracker app for Android with English and Hinglish quick entry, spending charts, CSV export, and offline support.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "INR"
-        }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "KharchNiti",
+            "alternateName": ["KharchaNiti", "Kharch Niti", "Kharcha Niti", "KharchNiti App"],
+            "url": "/",
+            "inLanguage": ["en-IN", "hi-IN"]
+          },
+          {
+            "@type": "Organization",
+            "name": "KharchNiti",
+            "alternateName": ["KharchaNiti", "Kharch Niti", "Kharcha Niti"],
+            "url": "/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "/pwa-512x512.png",
+              "width": 512,
+              "height": 512,
+              "caption": "KharchNiti Finance App Logo"
+            },
+            "founder": {
+              "@type": "Person",
+              "name": "Sachin Gaud"
+            }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "KharchNiti",
+            "alternateName": ["KharchaNiti", "Kharch Niti", "Kharcha Niti"],
+            "url": "/download",
+            "operatingSystem": "Android",
+            "applicationCategory": "FinanceApplication",
+            "inLanguage": ["en-IN", "hi-IN"],
+            "image": "/pwa-512x512.png",
+            "screenshot": [
+              "/screenshot-1-dashboard.png",
+              "/screenshot-2-udhaar.png",
+              "/screenshot-3-bills.png"
+            ],
+            "downloadUrl": "/download/kharchniti.apk",
+            "softwareVersion": "2.0",
+            "author": {
+              "@type": "Person",
+              "name": "Sachin Gaud"
+            },
+            "description": "Free Indian personal finance app for Android with offline Hinglish Smart Add, Udhaar and group bill splits, safe-to-spend streaks, and fixed monthly bills planner.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Are KharchNiti, KharchaNiti, and Kharch Niti the same app?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. KharchNiti (also searched as KharchaNiti, Kharch Niti, or Kharcha Niti) is the same free Indian personal finance and daily expense tracker app created by Sachin Gaud."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does KharchNiti work offline without login?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Tap Try Without Account (Offline Mode) to track expenses, parse Hinglish entries, manage Udhaar bill splits, and plan fixed monthly bills offline. Sign in anytime for optional cloud backup."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I download and install KharchNiti APK on Android?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Tap Download KharchNiti APK on this page, open the downloaded KharchNiti.apk file from your Downloads folder, allow installation from that source if asked, and tap Install."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is KharchNiti free and ad-free?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. KharchNiti is 100% free with zero ads, supporting Indian Rupees (INR), UPI, cash, and card payment tracking."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 
@@ -228,6 +305,62 @@
         gap: 8px;
       }
       li strong { color: var(--text); }
+      .aka {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .screenshots {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      @media (max-width: 560px) {
+        .screenshots {
+          grid-template-columns: repeat(3, minmax(150px, 1fr));
+          overflow-x: auto;
+          padding-bottom: 6px;
+        }
+      }
+      .shot {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .shot img {
+        width: 100%;
+        height: auto;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        display: block;
+      }
+      .shot figcaption {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .faq-list {
+        display: grid;
+        gap: 10px;
+      }
+      details {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: var(--bg);
+      }
+      summary {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      details p {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
       footer {
         margin-top: 28px;
         text-align: center;
@@ -253,7 +386,8 @@
             <img src="/pwa-512x512.png" alt="KharchNiti Android App Icon" class="app-icon" />
             <div>
               <h1>KharchNiti</h1>
-              <p class="subtitle">Daily Expense &amp; Budget Tracker · by Sachin Gaud</p>
+              <p class="subtitle">Daily Expense, Udhaar &amp; Budget Finance App · by Sachin Gaud</p>
+              <p class="aka">Also searched as KharchaNiti · Kharch Niti · Kharcha Niti</p>
             </div>
           </div>
 
@@ -263,12 +397,12 @@
               <div class="meta-lbl">No Ads</div>
             </div>
             <div>
-              <div class="meta-val">~7 MB</div>
+              <div class="meta-val">~12 MB</div>
               <div class="meta-lbl">Android APK</div>
             </div>
             <div>
               <div class="meta-val">Offline</div>
-              <div class="meta-lbl">Ready</div>
+              <div class="meta-lbl">v2.0 Ready</div>
             </div>
           </div>
 
@@ -290,12 +424,67 @@
         </section>
 
         <section class="section">
+          <h2>App Preview</h2>
+          <div class="screenshots">
+            <figure class="shot">
+              <img
+                src="/screenshot-1-dashboard.png"
+                alt="KharchNiti dashboard showing daily safe-to-spend, budget streak, and monthly expenses"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+              <figcaption>Dashboard &amp; Streak</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="/screenshot-2-udhaar.png"
+                alt="KharchNiti Udhaar tracker and group bill split calculator"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+              <figcaption>Udhaar &amp; Bill Split</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="/screenshot-3-bills.png"
+                alt="KharchNiti fixed monthly bills planner for rent, Wi-Fi, recharge, and EMI"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+              <figcaption>Fixed Monthly Bills</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section">
           <h2>How to Install on Android</h2>
           <ol>
             <li>Tap <strong>Download KharchNiti APK</strong> above.</li>
             <li>Open the downloaded <strong>KharchNiti.apk</strong> file from your notifications or Downloads folder.</li>
             <li>If prompted, enable <strong>Install from this source</strong> and tap <strong>Install</strong>.</li>
           </ol>
+        </section>
+
+        <section class="section">
+          <h2>Frequently Asked Questions</h2>
+          <div class="faq-list">
+            <details open>
+              <summary>Are KharchNiti, KharchaNiti, and Kharch Niti the same app?</summary>
+              <p>Yes. KharchNiti (also searched as KharchaNiti, Kharch Niti, or Kharcha Niti) is the same free Indian personal finance and daily expense tracker app created by Sachin Gaud.</p>
+            </details>
+            <details>
+              <summary>Does KharchNiti work offline without login?</summary>
+              <p>Yes. Tap <strong>Try Without Account (Offline Mode)</strong> to track expenses, parse Hinglish entries, manage Udhaar bill splits, and plan fixed monthly bills offline. Sign in anytime for optional cloud backup.</p>
+            </details>
+            <details>
+              <summary>How do I download and install KharchNiti APK on Android?</summary>
+              <p>Tap <strong>Download KharchNiti APK</strong> on this page, open the downloaded <strong>KharchNiti.apk</strong> file from your Downloads folder, allow installation from that source if asked, and tap <strong>Install</strong>.</p>
+            </details>
+            <details>
+              <summary>Is KharchNiti free and ad-free?</summary>
+              <p>Yes. KharchNiti is 100% free with zero ads, supporting Indian Rupees (INR), UPI, cash, and card payment tracking.</p>
+            </details>
+          </div>
         </section>
       </main>
 

@@ -1,8 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>/pwa-512x512.png</image:loc>
+      <image:title>KharchNiti Logo</image:title>
+      <image:caption>KharchNiti (KharchaNiti / Kharch Niti) Finance App Logo</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>/og-card.png</image:loc>
+      <image:title>KharchNiti Finance App</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>/download</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>/pwa-512x512.png</image:loc>
+      <image:title>KharchNiti Android App Icon</image:title>
+      <image:caption>Official KharchNiti (KharchaNiti / Kharch Niti) App Logo</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>/feature-graphic-1024x500.png</image:loc>
+      <image:title>KharchNiti Feature Banner</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>/screenshot-1-dashboard.png</image:loc>
+      <image:title>KharchNiti Dashboard &amp; Safe-to-Spend Streak</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>/screenshot-2-udhaar.png</image:loc>
+      <image:title>KharchNiti Udhaar &amp; Group Bill Split</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>/screenshot-3-bills.png</image:loc>
+      <image:title>KharchNiti Fixed Monthly Bills Planner</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>/privacy.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>
